@@ -1,17 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Star, Heart, MessageCircle, Clock, Book, Film } from 'lucide-react';
+import { Star, Heart, MessageCircle, Clock, Book, Film, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { activityAPI, activityInteractionAPI } from '../services/api';
 import { formatTimeAgo } from '../utils/dateUtils';
 import Navbar from './Navbar';
 
 const Home = () => {
+    console.log('🟢 HOME COMPONENT YÜKLENDI');
+
     const navigate = useNavigate();
     const [activities, setActivities] = useState([]);
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState(true);
     const [likes, setLikes] = useState({});
+    const [error, setError] = useState(null);
     const observerTarget = useRef(null);
 
     // Backend'den aktiviteleri yükle
@@ -19,12 +22,19 @@ const Home = () => {
         if (loading || !hasMore) return;
 
         setLoading(true);
-        try {
-            const response = await activityAPI.getFeed(page);
-            const newActivities = response.data.activities;
+        setError(null);
 
-            if (newActivities.length === 0) {
+        try {
+            console.log('Aktiviteler yükleniyor, sayfa:', page); // DEBUG
+            const response = await activityAPI.getFeed(page);
+            console.log('Aktivite response:', response); // DEBUG
+
+            const newActivities = response.data.activities;
+            console.log('Yüklenen aktivite sayısı:', newActivities?.length); // DEBUG
+
+            if (!newActivities || newActivities.length === 0) {
                 setHasMore(false);
+                console.log('Aktivite bulunamadı'); // DEBUG
             } else {
                 setActivities(prev => [...prev, ...newActivities]);
                 setPage(prev => prev + 1);
@@ -57,6 +67,9 @@ const Home = () => {
             }
         } catch (error) {
             console.error('Aktiviteler yüklenemedi:', error);
+            console.error('Error response:', error.response); // DEBUG
+            setError(error.message || 'Aktiviteler yüklenirken bir hata oluştu');
+
             if (error.response?.status === 401) {
                 localStorage.removeItem('token');
                 navigate('/login');
@@ -97,7 +110,7 @@ const Home = () => {
     // Beğeni toggle
     const handleLike = async (activity) => {
         const key = `${activity.activity_type}_${activity.id}`;
-        
+
         try {
             const response = await activityInteractionAPI.toggleLike({
                 activity_type: activity.activity_type,
@@ -152,7 +165,7 @@ const Home = () => {
                     />
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                            <span 
+                            <span
                                 className="font-semibold text-gray-800 hover:text-blue-600 cursor-pointer"
                                 onClick={() => navigate(`/profile/${activity.user_id}`)}
                             >
@@ -190,7 +203,7 @@ const Home = () => {
 
                         {/* İçerik Detayları */}
                         <div className="flex-1 min-w-0">
-                            <h3 
+                            <h3
                                 className="text-xl font-bold text-gray-800 mb-1 hover:text-blue-600 cursor-pointer truncate"
                                 onClick={() => navigate(`/content/${activity.content_id}?type=${activity.type}`)}
                                 title={activity.title}
@@ -218,7 +231,7 @@ const Home = () => {
                                         }
                                     </p>
                                     {activity.review_text.length > 200 && (
-                                        <button 
+                                        <button
                                             className="text-blue-600 hover:text-blue-800 text-sm font-medium mt-2"
                                             onClick={() => navigate(`/content/${activity.content_id}?type=${activity.type}`)}
                                         >
@@ -245,7 +258,7 @@ const Home = () => {
                         <span className="font-medium">{likeCount}</span>
                     </button>
 
-                    <button 
+                    <button
                         className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-gray-600 hover:bg-gray-100 transition-colors"
                         onClick={() => navigate(`/content/${activity.content_id}?type=${activity.type}`)}
                     >
@@ -266,13 +279,42 @@ const Home = () => {
                 <div className="max-w-4xl mx-auto px-4 py-6 pb-20">
                     <h2 className="text-2xl font-bold text-gray-800 mb-6">Akışınız</h2>
 
-                    {activities.length === 0 && !loading && (
-                        <div className="text-center py-12 bg-white rounded-lg shadow-sm">
-                            <p className="text-gray-500 text-lg mb-2">Henüz aktivite yok</p>
-                            <p className="text-gray-400 text-sm">Takip ettiğiniz kullanıcıların aktiviteleri burada görünecek.</p>
+                    {/* Error message */}
+                    {error && (
+                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                            <p>{error}</p>
                         </div>
                     )}
 
+                    {/* Empty state - boş aktivite */}
+                    {activities.length === 0 && !loading && !error && (
+                        <div className="text-center py-12 bg-white rounded-lg shadow-sm">
+                            <Users size={64} className="mx-auto text-gray-400 mb-4" />
+                            <p className="text-gray-500 text-lg mb-2">Henüz aktivite yok</p>
+                            <p className="text-gray-400 text-sm mb-4">
+                                Takip ettiğiniz kullanıcıların aktiviteleri burada görünecek.
+                            </p>
+                            <div className="flex gap-3 justify-center flex-wrap">
+                                <button
+                                    onClick={() => navigate('/account')}
+                                    className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                                >
+                                    Profilime Git
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        // Kullanıcı arama özelliği eklenebilir
+                                        alert('Kullanıcı arama özelliği yakında eklenecek!\n\nŞimdilik:\n1. Başka bir hesap oluşturun\n2. O hesapla film/kitap oylayın\n3. Bu hesaptan o kullanıcıyı takip edin');
+                                    }}
+                                    className="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors"
+                                >
+                                    Nasıl Çalışır?
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Aktivite listesi */}
                     {activities.map(activity => (
                         <ActivityCard key={`${activity.activity_type}_${activity.id}`} activity={activity} />
                     ))}

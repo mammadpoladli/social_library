@@ -81,4 +81,56 @@ export const activityAPI = {
     getUserActivities: (userId, page = 1) => api.get(`/activities/user/${userId}?page=${page}`),
 };
 
+// Activity Interaction API - EKSIK OLAN KISIM
+export const activityInteractionAPI = {
+    toggleLike: (data) => api.post('/activity-interactions/like', data),
+    getLikes: (activityType, activityId) => api.get(`/activity-interactions/likes/${activityType}/${activityId}`),
+    getComments: (activityType, activityId) => api.get(`/activity-interactions/comments/${activityType}/${activityId}`),
+    addComment: (data) => api.post('/activity-interactions/comment', data),
+};
+
+// src/services/api.js dosyanıza bu fonksiyonları ekleyin:
+
+export const contentAPI = {
+    // İçerik arama
+    search: (query, type, page = 1) => api.get(`/content/search?q=${encodeURIComponent(query)}&type=${type}&page=${page}`),
+
+    // Popüler içerikler
+    getPopular: (type, page = 1) => api.get(`/content/popular?type=${type}&page=${page}`),
+
+    // En yüksek puanlılar
+    getTopRated: (type, page = 1) => api.get(`/content/top-rated?type=${type}&page=${page}`),
+
+    // İçerik detayı
+    getDetails: (id, type) => api.get(`/content/${id}?type=${type}`),
+
+    // Filtreleme
+    filter: (params) => {
+        const queryString = new URLSearchParams(params).toString();
+        return api.get(`/content/filter?${queryString}`);
+    }
+};
+
+// Eğer mevcut api.js dosyanız varsa, bu kısmı ekleyin:
+// export const contentAPI = { ... };
+
+
+// src/services/api.js dosyanıza bu fonksiyonları ekleyin:
+
+export const ratingAPI = {
+    createOrUpdate: (data) => api.post('/ratings', data),
+    getContentRatings: (contentId, page = 1) => api.get(`/ratings/content/${contentId}?page=${page}`),
+    getUserRating: (contentId) => api.get(`/ratings/user/${contentId}`),
+    deleteRating: (id) => api.delete(`/ratings/${id}`),
+    getUserRatings: (page = 1) => api.get(`/ratings/user?page=${page}`)
+};
+
+export const reviewAPI = {
+    create: (data) => api.post('/reviews', data),
+    getContentReviews: (contentId, page = 1) => api.get(`/reviews/content/${contentId}?page=${page}`),
+    update: (id, data) => api.put(`/reviews/${id}`, data),
+    delete: (id) => api.delete(`/reviews/${id}`),
+    getUserReviews: (page = 1) => api.get(`/reviews/user?page=${page}`)
+};
+
 export default api;
