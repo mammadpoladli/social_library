@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+// javascript
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search as SearchIcon, Film, Book, TrendingUp, Star, Filter, X } from 'lucide-react';
 import Navbar from './Navbar';
@@ -6,15 +7,21 @@ import { contentAPI } from '../services/api';
 
 const Search = () => {
     const navigate = useNavigate();
-    const [activeTab, setActiveTab] = useState('film'); // 'film' veya 'kitap'
+    const [activeTab, setActiveTab] = useState('film');
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState([]);
     const [popularContent, setPopularContent] = useState([]);
     const [topRatedContent, setTopRatedContent] = useState([]);
     const [loading, setLoading] = useState(false);
-    const [activeSection, setActiveSection] = useState('popular'); // 'popular', 'top-rated', 'search'
+    const [activeSection, setActiveSection] = useState('popular');
 
-    // Filtreleme state'leri
+    // Sayfalama state'leri
+    const [currentPage, setCurrentPage] = useState({
+        popular: 1,
+        topRated: 1,
+        search: 1
+    });
+
     const [showFilters, setShowFilters] = useState(false);
     const [filters, setFilters] = useState({
         genre: '',
@@ -22,67 +29,230 @@ const Search = () => {
         minRating: ''
     });
 
-    // Sayfa yüklendiğinde popüler içerikleri getir
+    // Bölümler için paralel istekleri kontrol etmek üzere ref
+    const fetchingRef = useRef({
+        popular: false,
+        topRated: false,
+        search: false
+    });
+
+    // Yardımcı: benzersiz ID bul
+    const getItemId = (item) => {
+        return item.db_id || item.google_books_id || item.tmdb_id || item.id || `${item.title || ''}-${item.year || item.publishedDate || ''}`;
+    };
+
+    // Yardımcı: duplicate filtrele ve birleştir
+    const mergeDedup = (prev, next) => {
+        const seen = new Set(prev.map(getItemId));
+        const filtered = (next || []).filter(i => {
+            const id = getItemId(i);
+            if (!id || seen.has(id)) return false;
+            seen.add(id);
+            return true;
+        });
+        return [...prev, ...filtered];
+    };
+
     useEffect(() => {
-        loadPopularContent();
-        loadTopRatedContent();
+        // Sekme değişince state'leri temizle ve sayfa 1'den yükle
+        setPopularContent([]);
+        setTopRatedContent([]);
+        setSearchResults([]);
+        setCurrentPage({ popular: 1, topRated: 1, search: 1 });
+
+        // Her iki listeyi de başta yükle (paralel çalışsın)
+        loadPopularContent(1);
+        loadTopRatedContent(1);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTab]);
 
-    const loadPopularContent = async () => {
+    const loadPopularContent = async (page = 1) => {
+        if (fetchingRef.current.popular) return;
+        fetchingRef.current.popular = true;
         setLoading(true);
         try {
-            const response = await contentAPI.getPopular(activeTab);
-            setPopularContent(response.data.results || []);
+            const response = await contentAPI.getPopular(activeTab, page);
+            const results = response.data?.results || [];
+            if (page === 1) {
+                setPopularContent(results);
+            } else {
+                setPopularContent(prev => mergeDedup(prev, results));
+            }
+            setCurrentPage(prev => ({ ...prev, popular: page }));
         } catch (error) {
             console.error('Popüler içerikler yüklenemedi:', error);
         } finally {
+            fetchingRef.current.popular = false;
             setLoading(false);
         }
     };
 
-    const loadTopRatedContent = async () => {
+    const loadTopRatedContent = async (page = 1) => {
+        if (fetchingRef.current.topRated) return;
+        fetchingRef.current.topRated = true;
+        setLoading(true);
         try {
-            const response = await contentAPI.getTopRated(activeTab);
-            setTopRatedContent(response.data.results || []);
+            const response = await contentAPI.getTopRated(activeTab, page);
+            const results = response.data?.results || [];
+            if (page === 1) {
+                setTopRatedContent(results);
+            } else {
+                setTopRatedContent(prev => mergeDedup(prev, results));
+            }
+            setCurrentPage(prev => ({ ...prev, topRated: page }));
         } catch (error) {
             console.error('En yüksek puanlılar yüklenemedi:', error);
+        } finally {
+            fetchingRef.current.topRated = false;
+            setLoading(false);
         }
     };
 
-    const handleSearch = async (e) => {
-        e.preventDefault();
+    const handleSearch = async (e, page = 1) => {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
         if (!searchQuery.trim()) return;
+        if (fetchingRef.current.search) return;
 
+        fetchingRef.current.search = true;
         setLoading(true);
         setActiveSection('search');
         try {
-            const response = await contentAPI.search(searchQuery, activeTab);
-            setSearchResults(response.data.results || []);
+            const response = await contentAPI.search(searchQuery, activeTab, page);
+            const results = response.data?.results || [];
+            if (page === 1) {
+                setSearchResults(results);
+            } else {
+                setSearchResults(prev => mergeDedup(prev, results));
+            }
+            setCurrentPage(prev => ({ ...prev, search: page }));
         } catch (error) {
             console.error('Arama hatası:', error);
             alert('Arama sırasında bir hata oluştu');
         } finally {
+            fetchingRef.current.search = false;
             setLoading(false);
         }
     };
 
-    const handleFilterSubmit = async (e) => {
-        e.preventDefault();
+    const handleFilterSubmit = async (e, page = 1) => {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        if (fetchingRef.current.search) return;
+
+        fetchingRef.current.search = true;
         setLoading(true);
         setActiveSection('filtered');
         try {
             const response = await contentAPI.filter({
                 type: activeTab,
                 ...filters
-            });
-            setSearchResults(response.data.results || []);
+            }, page);
+            const results = response.data?.results || [];
+            if (page === 1) {
+                setSearchResults(results);
+            } else {
+                setSearchResults(prev => mergeDedup(prev, results));
+            }
+            setCurrentPage(prev => ({ ...prev, search: page }));
         } catch (error) {
             console.error('Filtreleme hatası:', error);
             alert('Filtreleme sırasında bir hata oluştu');
         } finally {
+            fetchingRef.current.search = false;
             setLoading(false);
         }
     };
+
+// javascript
+// Eklenen/Değiştirilen parçalar - frontend/src/components/Search.jsx
+
+// Yardımcı: bir bölüm için uygun API çağrısını yapar
+    const fetchPageForSection = async (section, page) => {
+        if (section === 'popular') {
+            return await contentAPI.getPopular(activeTab, page);
+        } else if (section === 'top-rated') {
+            return await contentAPI.getTopRated(activeTab, page);
+        } else if (section === 'search') {
+            return await contentAPI.search(searchQuery, activeTab, page);
+        } else { // 'filtered'
+            return await contentAPI.filter({ type: activeTab, ...filters }, page);
+        }
+    };
+
+// Yeni: "Daha Fazla" tıklanınca yeni benzersiz öğe gelene kadar istek gönderir, toplam süre aşıldığında uyarı verir
+    const loadMoreUntilNew = async (timeoutMs = 8000) => {
+        if (loading) return;
+        const start = Date.now();
+
+        // map activeSection -> state dizisi ve page key
+        let pageKey = 'popular';
+        let current = currentPage.popular;
+        let existing = popularContent;
+        if (activeSection === 'top-rated') {
+            pageKey = 'topRated';
+            current = currentPage.topRated;
+            existing = topRatedContent;
+        } else if (activeSection === 'search' || activeSection === 'filtered') {
+            pageKey = 'search';
+            current = currentPage.search;
+            existing = searchResults;
+        }
+
+        let page = current + 1;
+        const seen = new Set(existing.map(getItemId));
+        // fetchingRef guard
+        const fetchKey = (pageKey === 'topRated') ? 'topRated' : pageKey;
+        if (fetchingRef.current[fetchKey]) return;
+        fetchingRef.current[fetchKey] = true;
+        setLoading(true);
+
+        try {
+            while (Date.now() - start < timeoutMs) {
+                const response = await fetchPageForSection(activeSection, page);
+                const results = response?.data?.results || [];
+
+                // filtrelenmiş yeni öğeler
+                const newItems = (results || []).filter(i => {
+                    const id = getItemId(i);
+                    if (!id || seen.has(id)) return false;
+                    seen.add(id);
+                    return true;
+                });
+
+                if (newItems.length > 0) {
+                    // uygun state'e ekle
+                    if (activeSection === 'popular') {
+                        setPopularContent(prev => [...prev, ...newItems]);
+                    } else if (activeSection === 'top-rated') {
+                        setTopRatedContent(prev => [...prev, ...newItems]);
+                    } else { // search / filtered
+                        setSearchResults(prev => [...prev, ...newItems]);
+                    }
+                    setCurrentPage(prev => ({ ...prev, [pageKey]: page }));
+                    return;
+                }
+
+                // yeni öğe yoksa sonraki sayfaya geç ve kısa bekle
+                page += 1;
+                await new Promise(r => setTimeout(r, 250));
+            }
+
+            // timeout olduysa uyar
+            alert('Başka kitap bulunamıyor veya süre aşıldı.');
+        } catch (err) {
+            console.error('loadMoreUntilNew hata:', err);
+            alert('Veri yüklenirken hata oluştu.');
+        } finally {
+            fetchingRef.current[fetchKey] = false;
+            setLoading(false);
+        }
+    };
+
+// handleLoadMore'i güncelle
+    const handleLoadMore = () => {
+        if (loading) return;
+        loadMoreUntilNew(8000); // 8000 ms timeout, isterseniz değeri değiştirin
+    };
+
 
     const clearFilters = () => {
         setFilters({
@@ -92,27 +262,22 @@ const Search = () => {
         });
         setShowFilters(false);
         setActiveSection('popular');
+        setCurrentPage({ popular: 1, topRated: 1, search: 1 });
     };
 
     const ContentCard = ({ item }) => {
         const handleClick = () => {
-            // db_id varsa onu kullan, yoksa external_id kullan
             const contentId = item.db_id || item.id;
             navigate(`/content/${contentId}?type=${activeTab}`);
         };
 
         return (
-            <div
-                className="content-card"
-                onClick={handleClick}
-            >
+            <div className="content-card" onClick={handleClick}>
                 <div className="content-card-image">
                     <img
                         src={item.poster_url || item.poster_path || item.thumbnail || 'https://via.placeholder.com/200x300?text=No+Image'}
                         alt={item.title}
-                        onError={(e) => {
-                            e.target.src = 'https://via.placeholder.com/200x300?text=No+Image';
-                        }}
+                        onError={(e) => { e.target.src = 'https://via.placeholder.com/200x300?text=No+Image'; }}
                     />
                     {item.vote_average && (
                         <div className="content-rating-badge">
@@ -139,7 +304,7 @@ const Search = () => {
     };
 
     const renderContent = () => {
-        if (loading) {
+        if (loading && popularContent.length === 0 && searchResults.length === 0) {
             return (
                 <div className="loading-state">
                     <div className="spinner"></div>
@@ -177,8 +342,26 @@ const Search = () => {
                 <h2 className="section-title">{sectionTitle}</h2>
                 <div className="content-grid">
                     {contentToShow.map((item, index) => (
-                        <ContentCard key={`${item.id || item.google_books_id || item.tmdb_id}-${index}`} item={item} />
+                        <ContentCard key={`${getItemId(item)}-${index}`} item={item} />
                     ))}
+                </div>
+                <div className="load-more-container" style={{ textAlign: 'center', marginTop: '2rem' }}>
+                    <button
+                        onClick={handleLoadMore}
+                        disabled={loading}
+                        className="load-more-button"
+                        style={{
+                            padding: '0.75rem 2rem',
+                            backgroundColor: '#3b82f6',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '0.5rem',
+                            cursor: loading ? 'not-allowed' : 'pointer',
+                            opacity: loading ? 0.6 : 1
+                        }}
+                    >
+                        {loading ? 'Yükleniyor...' : 'Daha Fazla Göster'}
+                    </button>
                 </div>
             </div>
         );
@@ -189,7 +372,6 @@ const Search = () => {
             <Navbar />
 
             <div className="search-container">
-                {/* Header with Search and Tabs */}
                 <div className="search-header">
                     <div className="search-tabs">
                         <button
@@ -199,6 +381,7 @@ const Search = () => {
                                 setSearchQuery('');
                                 setSearchResults([]);
                                 setActiveSection('popular');
+                                setCurrentPage({ popular: 1, topRated: 1, search: 1 });
                             }}
                         >
                             <Film size={20} />
@@ -211,6 +394,7 @@ const Search = () => {
                                 setSearchQuery('');
                                 setSearchResults([]);
                                 setActiveSection('popular');
+                                setCurrentPage({ popular: 1, topRated: 1, search: 1 });
                             }}
                         >
                             <Book size={20} />
@@ -218,7 +402,6 @@ const Search = () => {
                         </button>
                     </div>
 
-                    {/* Search Form */}
                     <form onSubmit={handleSearch} className="search-form">
                         <div className="search-input-wrapper">
                             <SearchIcon size={20} className="search-icon" />
@@ -244,7 +427,6 @@ const Search = () => {
                     </form>
                 </div>
 
-                {/* Filter Panel */}
                 {showFilters && (
                     <div className="filter-panel">
                         <div className="filter-header">
@@ -260,7 +442,7 @@ const Search = () => {
                                     type="text"
                                     placeholder="Örn: Drama, Aksiyon"
                                     value={filters.genre}
-                                    onChange={(e) => setFilters({...filters, genre: e.target.value})}
+                                    onChange={(e) => setFilters({ ...filters, genre: e.target.value })}
                                 />
                             </div>
                             <div className="filter-group">
@@ -269,7 +451,7 @@ const Search = () => {
                                     type="number"
                                     placeholder="Örn: 2024"
                                     value={filters.year}
-                                    onChange={(e) => setFilters({...filters, year: e.target.value})}
+                                    onChange={(e) => setFilters({ ...filters, year: e.target.value })}
                                     min="1900"
                                     max={new Date().getFullYear()}
                                 />
@@ -280,7 +462,7 @@ const Search = () => {
                                     type="number"
                                     placeholder="1-10 arası"
                                     value={filters.minRating}
-                                    onChange={(e) => setFilters({...filters, minRating: e.target.value})}
+                                    onChange={(e) => setFilters({ ...filters, minRating: e.target.value })}
                                     min="1"
                                     max="10"
                                     step="0.1"
@@ -298,13 +480,13 @@ const Search = () => {
                     </div>
                 )}
 
-                {/* Section Buttons */}
                 <div className="section-buttons">
                     <button
                         className={`section-button ${activeSection === 'popular' ? 'active' : ''}`}
                         onClick={() => {
                             setActiveSection('popular');
                             setSearchQuery('');
+                            setCurrentPage({ popular: 1, topRated: 1, search: 1 });
                         }}
                     >
                         <TrendingUp size={18} />
@@ -315,6 +497,7 @@ const Search = () => {
                         onClick={() => {
                             setActiveSection('top-rated');
                             setSearchQuery('');
+                            setCurrentPage({ popular: 1, topRated: 1, search: 1 });
                         }}
                     >
                         <Star size={18} />
@@ -322,7 +505,6 @@ const Search = () => {
                     </button>
                 </div>
 
-                {/* Content Grid */}
                 <div className="search-content">
                     {renderContent()}
                 </div>

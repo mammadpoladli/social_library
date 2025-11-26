@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Star, Heart, MessageCircle, Clock, Book, Film, Users } from 'lucide-react';
+import { Star, Heart, MessageCircle, Clock, Book, Film, Users, Search, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { activityAPI, activityInteractionAPI } from '../services/api';
+import { activityAPI, activityInteractionAPI, userAPI } from '../services/api';
 import { formatTimeAgo } from '../utils/dateUtils';
 import Navbar from './Navbar';
+import './Home.css';
 
 const Home = () => {
     console.log('🟢 HOME COMPONENT YÜKLENDI');
@@ -17,7 +18,12 @@ const Home = () => {
     const [error, setError] = useState(null);
     const observerTarget = useRef(null);
 
-    // Backend'den aktiviteleri yükle
+    // Kullanıcı Arama State'leri
+    const [showUserSearch, setShowUserSearch] = useState(false);
+    const [userSearchQuery, setUserSearchQuery] = useState('');
+    const [searchResults, setSearchResults] = useState([]);
+    const [searchLoading, setSearchLoading] = useState(false);
+
     const loadActivities = async () => {
         if (loading || !hasMore) return;
 
@@ -25,21 +31,15 @@ const Home = () => {
         setError(null);
 
         try {
-            console.log('Aktiviteler yükleniyor, sayfa:', page); // DEBUG
             const response = await activityAPI.getFeed(page);
-            console.log('Aktivite response:', response); // DEBUG
-
             const newActivities = response.data.activities;
-            console.log('Yüklenen aktivite sayısı:', newActivities?.length); // DEBUG
 
             if (!newActivities || newActivities.length === 0) {
                 setHasMore(false);
-                console.log('Aktivite bulunamadı'); // DEBUG
             } else {
                 setActivities(prev => [...prev, ...newActivities]);
                 setPage(prev => prev + 1);
 
-                // Beğeni durumlarını yükle
                 const likesPromises = newActivities.map(async (activity) => {
                     try {
                         const likeResponse = await activityInteractionAPI.getLikes(
@@ -67,7 +67,6 @@ const Home = () => {
             }
         } catch (error) {
             console.error('Aktiviteler yüklenemedi:', error);
-            console.error('Error response:', error.response); // DEBUG
             setError(error.message || 'Aktiviteler yüklenirken bir hata oluştu');
 
             if (error.response?.status === 401) {
@@ -80,12 +79,10 @@ const Home = () => {
         }
     };
 
-    // İlk yükleme
     useEffect(() => {
         loadActivities();
     }, []);
 
-    // Infinite scroll için intersection observer
     useEffect(() => {
         const observer = new IntersectionObserver(
             entries => {
@@ -107,7 +104,6 @@ const Home = () => {
         };
     }, [hasMore, loading]);
 
-    // Beğeni toggle
     const handleLike = async (activity) => {
         const key = `${activity.activity_type}_${activity.id}`;
 
@@ -129,7 +125,43 @@ const Home = () => {
         }
     };
 
-    // Aktivite kartı bileşeni
+    // Kullanıcı Arama Fonksiyonları
+    const handleUserSearch = async (query) => {
+        if (!query || query.trim().length < 2) {
+            setSearchResults([]);
+            return;
+        }
+
+        setSearchLoading(true);
+        try {
+            const response = await userAPI.searchUsers(query);
+            setSearchResults(response.data.users || []);
+        } catch (error) {
+            console.error('Kullanıcı arama hatası:', error);
+            setSearchResults([]);
+        } finally {
+            setSearchLoading(false);
+        }
+    };
+
+    const handleUserSearchChange = (e) => {
+        const query = e.target.value;
+        setUserSearchQuery(query);
+
+        // Debounce: 500ms sonra ara
+        if (window.searchTimeout) clearTimeout(window.searchTimeout);
+        window.searchTimeout = setTimeout(() => {
+            handleUserSearch(query);
+        }, 500);
+    };
+
+    const handleUserClick = (userId) => {
+        navigate(`/profile/${userId}`);
+        setShowUserSearch(false);
+        setUserSearchQuery('');
+        setSearchResults([]);
+    };
+
     const ActivityCard = ({ activity }) => {
         const key = `${activity.activity_type}_${activity.id}`;
         const likeData = likes[key] || { is_liked: false, like_count: 0 };
@@ -138,62 +170,59 @@ const Home = () => {
 
         const renderStars = (rating) => {
             return (
-                <div className="flex items-center gap-1 flex-wrap">
+                <div className="activity-stars">
                     {[...Array(10)].map((_, i) => (
                         <Star
                             key={i}
                             size={16}
-                            className={i < rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}
+                            className={i < rating ? 'star-filled' : 'star-empty'}
                         />
                     ))}
-                    <span className="ml-2 font-bold text-lg">{rating}/10</span>
+                    <span className="star-rating">{rating}/10</span>
                 </div>
             );
         };
 
         return (
-            <div className="bg-white rounded-lg shadow-md overflow-hidden mb-4 hover:shadow-lg transition-shadow">
-                {/* Header */}
-                <div className="p-4 flex items-center gap-3 border-b border-gray-200">
+            <div className="activity-card fade-in">
+                <div className="activity-header">
                     <img
-                        src={activity.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(activity.username)}&background=3b82f6&color=fff`}
+                        src={activity.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(activity.username)}&background=646cff&color=fff`}
                         alt={activity.username}
-                        className="w-10 h-10 rounded-full object-cover"
+                        className="activity-avatar"
                         onError={(e) => {
-                            e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(activity.username)}&background=3b82f6&color=fff`;
+                            e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(activity.username)}&background=646cff&color=fff`;
                         }}
                     />
-                    <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
+                    <div className="activity-header-info">
+                        <div className="activity-title-row">
                             <span
-                                className="font-semibold text-gray-800 hover:text-blue-600 cursor-pointer"
+                                className="activity-username"
                                 onClick={() => navigate(`/profile/${activity.user_id}`)}
                             >
                                 {activity.username}
                             </span>
-                            <span className="text-gray-600 text-sm">
+                            <span className="activity-action">
                                 {activity.activity_type === 'rating'
                                     ? `bir ${activity.type === 'film' ? 'filmi' : 'kitabı'} oyladı`
                                     : `bir ${activity.type === 'film' ? 'film' : 'kitap'} hakkında yorum yaptı`
                                 }
                             </span>
                         </div>
-                        <div className="flex items-center gap-1 text-sm text-gray-500 mt-1">
+                        <div className="activity-time">
                             <Clock size={14} />
                             <span>{formatTimeAgo(activity.created_at)}</span>
                         </div>
                     </div>
                 </div>
 
-                {/* Body */}
-                <div className="p-4">
-                    <div className="flex gap-4">
-                        {/* Poster/Kapak */}
-                        <div className="flex-shrink-0">
+                <div className="activity-body">
+                    <div className="activity-content">
+                        <div className="activity-poster-wrapper">
                             <img
                                 src={activity.poster_url || '/placeholder-poster.jpg'}
                                 alt={activity.title}
-                                className="w-32 h-48 object-cover rounded shadow-md cursor-pointer hover:opacity-90 transition-opacity"
+                                className="activity-poster"
                                 onClick={() => navigate(`/content/${activity.content_id}?type=${activity.type}`)}
                                 onError={(e) => {
                                     e.target.src = 'https://via.placeholder.com/128x192?text=No+Image';
@@ -201,30 +230,27 @@ const Home = () => {
                             />
                         </div>
 
-                        {/* İçerik Detayları */}
-                        <div className="flex-1 min-w-0">
+                        <div className="activity-details">
                             <h3
-                                className="text-xl font-bold text-gray-800 mb-1 hover:text-blue-600 cursor-pointer truncate"
+                                className="activity-item-title"
                                 onClick={() => navigate(`/content/${activity.content_id}?type=${activity.type}`)}
                                 title={activity.title}
                             >
                                 {activity.title}
                             </h3>
-                            <p className="text-sm text-gray-600 mb-3 flex items-center gap-1">
-                                {activity.year} • {activity.type === 'film' ? <Film size={14} className="inline" /> : <Book size={14} className="inline" />}
+                            <p className="activity-metadata">
+                                {activity.year} • {activity.type === 'film' ? <Film size={14} /> : <Book size={14} />}
                             </p>
 
-                            {/* Rating gösterimi */}
                             {activity.activity_type === 'rating' && activity.rating && (
-                                <div className="mt-4">
+                                <div className="activity-rating">
                                     {renderStars(activity.rating)}
                                 </div>
                             )}
 
-                            {/* Review gösterimi */}
                             {activity.activity_type === 'review' && activity.review_text && (
-                                <div className="mt-2">
-                                    <p className="text-gray-700 leading-relaxed line-clamp-3">
+                                <div className="activity-review">
+                                    <p className="review-text">
                                         {activity.review_text.length > 200
                                             ? `${activity.review_text.substring(0, 200)}...`
                                             : activity.review_text
@@ -232,10 +258,10 @@ const Home = () => {
                                     </p>
                                     {activity.review_text.length > 200 && (
                                         <button
-                                            className="text-blue-600 hover:text-blue-800 text-sm font-medium mt-2"
+                                            className="read-more-btn"
                                             onClick={() => navigate(`/content/${activity.content_id}?type=${activity.type}`)}
                                         >
-                                            ...daha fazlasını oku
+                                            Daha fazlasını oku
                                         </button>
                                     )}
                                 </div>
@@ -244,26 +270,21 @@ const Home = () => {
                     </div>
                 </div>
 
-                {/* Footer - Etkileşim */}
-                <div className="px-4 py-3 bg-gray-50 border-t border-gray-200 flex items-center gap-4">
+                <div className="activity-footer">
                     <button
                         onClick={() => handleLike(activity)}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
-                            isLiked
-                                ? 'bg-red-100 text-red-600'
-                                : 'bg-white text-gray-600 hover:bg-gray-100'
-                        }`}
+                        className={`action-button ${isLiked ? 'liked' : ''}`}
                     >
                         <Heart size={18} className={isLiked ? 'fill-current' : ''} />
-                        <span className="font-medium">{likeCount}</span>
+                        <span>{likeCount}</span>
                     </button>
 
                     <button
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-gray-600 hover:bg-gray-100 transition-colors"
+                        className="action-button"
                         onClick={() => navigate(`/content/${activity.content_id}?type=${activity.type}`)}
                     >
                         <MessageCircle size={18} />
-                        <span className="font-medium">Yorum Yap</span>
+                        <span>Yorum</span>
                     </button>
                 </div>
             </div>
@@ -271,68 +292,186 @@ const Home = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-100 flex flex-col">
+        <div className="home-container">
             <Navbar />
 
-            {/* Feed Content */}
-            <div className="flex-1 overflow-y-auto">
-                <div className="max-w-4xl mx-auto px-4 py-6 pb-20">
-                    <h2 className="text-2xl font-bold text-gray-800 mb-6">Akışınız</h2>
+            <div className="home-content">
+                <div className="feed-wrapper">
+                    {/* Kullanıcı Arama Butonu */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                        <h2 className="feed-title">Akışınız</h2>
+                        <button
+                            onClick={() => setShowUserSearch(!showUserSearch)}
+                            className="btn-primary"
+                            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.65rem 1.2rem' }}
+                        >
+                            <Users size={18} />
+                            Kullanıcı Ara
+                        </button>
+                    </div>
 
-                    {/* Error message */}
+                    {/* Kullanıcı Arama Modal/Panel */}
+                    {showUserSearch && (
+                        <div className="user-search-panel fade-in" style={{
+                            background: 'rgba(30, 58, 138, 0.15)',
+                            border: '1px solid rgba(100, 108, 255, 0.3)',
+                            borderRadius: '12px',
+                            padding: '1.5rem',
+                            marginBottom: '1.5rem'
+                        }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                                <h3 style={{ margin: 0, color: 'var(--text-light)' }}>Kullanıcı Ara</h3>
+                                <button
+                                    onClick={() => {
+                                        setShowUserSearch(false);
+                                        setUserSearchQuery('');
+                                        setSearchResults([]);
+                                    }}
+                                    style={{ background: 'none', border: 'none', color: 'var(--text-light)', cursor: 'pointer' }}
+                                >
+                                    <X size={20} />
+                                </button>
+                            </div>
+
+                            <div style={{ position: 'relative' }}>
+                                <Search
+                                    size={18}
+                                    style={{
+                                        position: 'absolute',
+                                        left: '12px',
+                                        top: '50%',
+                                        transform: 'translateY(-50%)',
+                                        color: 'rgba(248, 250, 252, 0.5)'
+                                    }}
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Kullanıcı adı ile ara..."
+                                    value={userSearchQuery}
+                                    onChange={handleUserSearchChange}
+                                    style={{
+                                        width: '100%',
+                                        padding: '0.75rem 0.75rem 0.75rem 2.5rem',
+                                        background: 'rgba(30, 58, 138, 0.2)',
+                                        border: '1px solid rgba(100, 108, 255, 0.3)',
+                                        borderRadius: '8px',
+                                        color: 'var(--text-light)',
+                                        fontSize: '0.95rem'
+                                    }}
+                                />
+                            </div>
+
+                            {searchLoading && (
+                                <div style={{ textAlign: 'center', padding: '1rem', color: 'rgba(248, 250, 252, 0.7)' }}>
+                                    Aranıyor...
+                                </div>
+                            )}
+
+                            {!searchLoading && searchResults.length > 0 && (
+                                <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                    {searchResults.map(user => (
+                                        <div
+                                            key={user.id}
+                                            onClick={() => handleUserClick(user.id)}
+                                            style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '1rem',
+                                                padding: '0.75rem',
+                                                background: 'rgba(30, 58, 138, 0.2)',
+                                                border: '1px solid rgba(100, 108, 255, 0.2)',
+                                                borderRadius: '8px',
+                                                cursor: 'pointer',
+                                                transition: 'all 0.3s ease'
+                                            }}
+                                            onMouseEnter={(e) => {
+                                                e.currentTarget.style.background = 'rgba(30, 58, 138, 0.3)';
+                                                e.currentTarget.style.borderColor = 'rgba(100, 108, 255, 0.4)';
+                                            }}
+                                            onMouseLeave={(e) => {
+                                                e.currentTarget.style.background = 'rgba(30, 58, 138, 0.2)';
+                                                e.currentTarget.style.borderColor = 'rgba(100, 108, 255, 0.2)';
+                                            }}
+                                        >
+                                            <img
+                                                src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=646cff&color=fff`}
+                                                alt={user.username}
+                                                style={{
+                                                    width: '40px',
+                                                    height: '40px',
+                                                    borderRadius: '50%',
+                                                    objectFit: 'cover',
+                                                    border: '2px solid var(--primary-color)'
+                                                }}
+                                            />
+                                            <div>
+                                                <div style={{ fontWeight: 600, color: 'var(--text-light)' }}>
+                                                    {user.username}
+                                                </div>
+                                                {user.bio && (
+                                                    <div style={{ fontSize: '0.85rem', color: 'rgba(248, 250, 252, 0.6)' }}>
+                                                        {user.bio.substring(0, 50)}{user.bio.length > 50 ? '...' : ''}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {!searchLoading && userSearchQuery && searchResults.length === 0 && (
+                                <div style={{ textAlign: 'center', padding: '1rem', color: 'rgba(248, 250, 252, 0.5)' }}>
+                                    Kullanıcı bulunamadı
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     {error && (
-                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                        <div className="error-banner fade-in">
                             <p>{error}</p>
                         </div>
                     )}
 
-                    {/* Empty state - boş aktivite */}
                     {activities.length === 0 && !loading && !error && (
-                        <div className="text-center py-12 bg-white rounded-lg shadow-sm">
-                            <Users size={64} className="mx-auto text-gray-400 mb-4" />
-                            <p className="text-gray-500 text-lg mb-2">Henüz aktivite yok</p>
-                            <p className="text-gray-400 text-sm mb-4">
+                        <div className="empty-state fade-in">
+                            <Users size={64} className="empty-icon" />
+                            <p className="empty-title">Henüz aktivite yok</p>
+                            <p className="empty-description">
                                 Takip ettiğiniz kullanıcıların aktiviteleri burada görünecek.
                             </p>
-                            <div className="flex gap-3 justify-center flex-wrap">
+                            <div className="empty-actions">
                                 <button
                                     onClick={() => navigate('/account')}
-                                    className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                                    className="btn-primary"
                                 >
                                     Profilime Git
                                 </button>
                                 <button
-                                    onClick={() => {
-                                        // Kullanıcı arama özelliği eklenebilir
-                                        alert('Kullanıcı arama özelliği yakında eklenecek!\n\nŞimdilik:\n1. Başka bir hesap oluşturun\n2. O hesapla film/kitap oylayın\n3. Bu hesaptan o kullanıcıyı takip edin');
-                                    }}
-                                    className="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors"
+                                    onClick={() => setShowUserSearch(true)}
+                                    className="btn-secondary"
                                 >
-                                    Nasıl Çalışır?
+                                    Kullanıcı Ara
                                 </button>
                             </div>
                         </div>
                     )}
 
-                    {/* Aktivite listesi */}
                     {activities.map(activity => (
                         <ActivityCard key={`${activity.activity_type}_${activity.id}`} activity={activity} />
                     ))}
 
-                    {/* Loading indicator */}
                     {loading && (
-                        <div className="text-center py-8">
-                            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                            <p className="text-gray-600 mt-2">Yükleniyor...</p>
+                        <div className="loading-spinner fade-in">
+                            <div className="spinner"></div>
+                            <p>Yükleniyor...</p>
                         </div>
                     )}
 
-                    {/* Infinite scroll trigger */}
-                    {hasMore && <div ref={observerTarget} className="h-4" />}
+                    {hasMore && <div ref={observerTarget} className="observer-target" />}
 
-                    {/* No more content */}
                     {!hasMore && activities.length > 0 && (
-                        <div className="text-center py-8 text-gray-500">
+                        <div className="end-message fade-in">
                             <p>Tüm aktiviteler yüklendi</p>
                         </div>
                     )}

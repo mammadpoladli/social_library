@@ -133,4 +133,10 @@ export const reviewAPI = {
     getUserReviews: (page = 1) => api.get(`/reviews/user?page=${page}`)
 };
 
+// api.js içine ekleyin
+export const userAPI = {
+    searchUsers: (query) => api.get(`/users/search?q=${encodeURIComponent(query)}`),
+    getUser: (userId) => api.get(`/users/${userId}`),
+};
+
 export default api;
