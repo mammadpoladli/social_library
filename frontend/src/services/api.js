@@ -48,7 +48,17 @@ export const authAPI = {
 
 export const profileAPI = {
     getProfile: (userId) => api.get(`/profile/${userId}`),
-    updateProfile: (data) => api.put('/profile', data),
+    // Güncellenen kısım:
+    updateProfile: (data) => {
+        // Eğer data bir FormData objesiyse, başlığı ona göre ayarla
+        if (data instanceof FormData) {
+            return api.put('/profile', data, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+        }
+        // Değilse normal JSON olarak gönder (Eski yöntem desteği için)
+        return api.put('/profile', data);
+    },
 };
 
 export const libraryAPI = {
