@@ -1,18 +1,20 @@
 import { useState, useEffect } from 'react';
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { Star, BookmarkPlus, BookmarkCheck, Clock, Calendar, User, Book, List, Plus, Trash2, Edit2, X } from 'lucide-react';
 import Navbar from './Navbar';
 import { contentAPI, libraryAPI, ratingAPI, reviewAPI, customListAPI, authAPI } from '../services/api';
+import toast from 'react-hot-toast';
 
 const ContentDetail = () => {
     const { id } = useParams();
     const [searchParams] = useSearchParams();
     const type = searchParams.get('type');
     const navigate = useNavigate();
+    const location = useLocation(); // DÜZELTME: Eklendi
 
     const [content, setContent] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [currentUser, setCurrentUser] = useState(null); // Giriş yapan kullanıcı
+    const [currentUser, setCurrentUser] = useState(null);
 
     // Rating & Library States
     const [userRating, setUserRating] = useState(0);
@@ -23,13 +25,16 @@ const ContentDetail = () => {
     const [reviews, setReviews] = useState([]);
     const [newReview, setNewReview] = useState('');
     const [submittingReview, setSubmittingReview] = useState(false);
-    const [editingReviewId, setEditingReviewId] = useState(null); // Düzenlenen yorum ID
-    const [editReviewText, setEditReviewText] = useState('');     // Düzenlenen metin
+    const [editingReviewId, setEditingReviewId] = useState(null);
+    const [editReviewText, setEditReviewText] = useState('');
 
     // Custom List States
     const [showListModal, setShowListModal] = useState(false);
     const [userLists, setUserLists] = useState([]);
     const [loadingLists, setLoadingLists] = useState(false);
+
+    // DÜZELTME: Yan sayfadan gelen puanı al
+    const previewRating = location.state?.initialRating;
 
     useEffect(() => {
         loadCurrentUser();
@@ -37,7 +42,6 @@ const ContentDetail = () => {
         loadReviews();
     }, [id, type]);
 
-    // Mevcut kullanıcıyı çek (Yorum sahipliği kontrolü için)
     const loadCurrentUser = async () => {
         try {
             const response = await authAPI.getMe();
@@ -70,7 +74,6 @@ const ContentDetail = () => {
         }
     };
 
-    // --- LİSTE İŞLEMLERİ ---
     const handleOpenListModal = async () => {
         setShowListModal(true);
         if (currentUser && userLists.length === 0) {
@@ -89,31 +92,28 @@ const ContentDetail = () => {
     const handleAddToList = async (listId) => {
         try {
             await customListAPI.addItemToList(listId, { content_id: content.id });
-            alert('İçerik listeye eklendi!');
+            toast.success('İçerik listeye eklendi!'); // Başarılı
             setShowListModal(false);
         } catch (error) {
-            alert(error.response?.data?.error || 'Ekleme başarısız');
+            toast.error(error.response?.data?.error || 'Ekleme başarısız'); // Hata
         }
     };
 
-    // --- YORUM İŞLEMLERİ ---
     const handleReviewSubmit = async (e) => {
         e.preventDefault();
-        if (!newReview.trim() || newReview.trim().length < 10) {
-            alert('Yorum en az 10 karakter olmalıdır');
+        if (!newReview.trim() || newReview.trim().length < 1) {
+            toast.error('Lütfen bir yorum yazın'); // Uyarı
             return;
         }
 
         setSubmittingReview(true);
         try {
-            await reviewAPI.create({
-                content_id: content.id,
-                review_text: newReview.trim()
-            });
+            await reviewAPI.create({ content_id: content.id, review_text: newReview.trim() });
             setNewReview('');
             await loadReviews();
+            toast.success('Yorumunuz paylaşıldı!'); // Başarılı
         } catch (error) {
-            alert('Yorum eklenirken hata oluştu');
+            toast.error('Yorum gönderilemedi'); // Hata
         } finally {
             setSubmittingReview(false);
         }
@@ -136,22 +136,20 @@ const ContentDetail = () => {
     };
 
     const handleUpdateReview = async (reviewId) => {
-        if (!editReviewText.trim() || editReviewText.trim().length < 10) {
-            alert('Yorum en az 10 karakter olmalı');
+        if (!editReviewText.trim() || editReviewText.trim().length < 1) {
+            toast.error('Yorum boş olamaz');
             return;
         }
-
         try {
             await reviewAPI.update(reviewId, { review_text: editReviewText });
             setEditingReviewId(null);
-            setEditReviewText('');
             await loadReviews();
+            toast.success('Yorum güncellendi');
         } catch (error) {
-            alert('Güncelleme başarısız');
+            toast.error('Güncelleme başarısız');
         }
     };
 
-    // --- DİĞER FONKSİYONLAR ---
     const handleRatingClick = async (rating) => {
         try {
             await ratingAPI.createOrUpdate({
@@ -168,13 +166,19 @@ const ContentDetail = () => {
     const handleLibraryAction = async (status) => {
         try {
             if (libraryStatus === status) return;
-            await libraryAPI.addToLibrary({
-                content_id: content.id,
-                status: status
-            });
+            await libraryAPI.addToLibrary({ content_id: content.id, status: status });
             setLibraryStatus(status);
+
+            // Duruma göre özel mesaj
+            const messages = {
+                'watched': 'İzledim listesine eklendi 🎬',
+                'to_watch': 'İzlenecekler listesine eklendi 🍿',
+                'read': 'Okudum listesine eklendi 📚',
+                'to_read': 'Okunacaklar listesine eklendi 📖'
+            };
+            toast.success(messages[status] || 'Kütüphane güncellendi');
         } catch (error) {
-            alert('Kütüphane işlemi başarısız');
+            toast.error('İşlem başarısız');
         }
     };
 
@@ -231,7 +235,6 @@ const ContentDetail = () => {
             <Navbar />
 
             <div className="content-detail-container">
-                {/* Hero Section */}
                 <div className="content-hero">
                     <div className="content-hero-overlay"></div>
                     <img
@@ -264,23 +267,51 @@ const ContentDetail = () => {
                                 </div>
                             )}
 
-                            <div className="content-rating-section">
-                                <div className="platform-rating">
-                                    <div className="rating-label">Platform Puanı</div>
-                                    <div className="rating-value">
-                                        <Star className="fill-yellow-400 text-yellow-400" size={28} />
-                                        <span className="rating-number">{content.platform_rating || 'N/A'}</span>
-                                        <span className="rating-total">/ 10 ({content.total_ratings || 0} oy)</span>
+                            {/* DÜZELTME: GÜNCELLENEN PUAN ALANI */}
+                            <div className="content-rating-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '20px' }}>
+
+                                {/* 1. KUTU: DIŞ KAYNAK PUANI */}
+                                <div className="external-rating">
+                                    <div className="rating-label" style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
+                                        {type === 'film' ? 'TMDb Puanı' : 'Google Books'}
+                                    </div>
+                                    <div className="rating-value" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <Star size={28} className="star-filled" style={{ color: '#3b82f6', fill: '#3b82f6' }} />
+                                        <span className="rating-number" style={{ fontSize: '2rem', fontWeight: '800' }}>
+                                            {content.rating
+                                                ? Number(content.rating).toFixed(1)
+                                                : (previewRating ? Number(previewRating).toFixed(1) : 'N/A')
+                                            }
+                                        </span>
+                                        <span className="rating-total" style={{ fontSize: '0.9rem', opacity: 0.7 }}>/ 10</span>
                                     </div>
                                 </div>
 
+                                {/* 2. KUTU: PLATFORM PUANI */}
+                                <div className="platform-rating">
+                                    <div className="rating-label" style={{ color: '#fbbf24', fontSize: '0.9rem' }}>
+                                        Sosyal Kütüphane
+                                    </div>
+                                    <div className="rating-value">
+                                        <Star className="fill-yellow-400 text-yellow-400" size={28} style={{ color: '#fbbf24', fill: '#fbbf24' }} />
+                                        <span className="rating-number" style={{ fontSize: '2rem', fontWeight: '800' }}>
+                                            {content.platform_rating || '0.0'}
+                                        </span>
+                                        <span className="rating-total" style={{ fontSize: '0.9rem', opacity: 0.7 }}>
+                                            / 10 ({content.total_ratings || 0} oy)
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* 3. KUTU: KULLANICININ PUANI */}
                                 <div className="user-rating">
-                                    <div className="rating-label">Puanınız</div>
+                                    <div className="rating-label" style={{ color: '#fff', fontSize: '0.9rem' }}>
+                                        Puanınız
+                                    </div>
                                     {renderStars(userRating, true, 28)}
                                 </div>
                             </div>
 
-                            {/* Library Actions */}
                             <div className="library-actions">
                                 {type === 'film' ? (
                                     <>
@@ -301,8 +332,6 @@ const ContentDetail = () => {
                                         </button>
                                     </>
                                 )}
-
-                                {/* YENİ EKLENEN BUTON: ÖZEL LİSTEYE EKLE */}
                                 <button className="library-btn" onClick={handleOpenListModal}>
                                     <List size={18} /> Listeye Ekle
                                 </button>
@@ -311,7 +340,6 @@ const ContentDetail = () => {
                     </div>
                 </div>
 
-                {/* Description */}
                 {content.description && (
                     <div className="content-section">
                         <h2>Açıklama</h2>
@@ -319,19 +347,18 @@ const ContentDetail = () => {
                     </div>
                 )}
 
-                {/* Reviews Section */}
                 <div className="content-section">
                     <h2>Yorumlar ({reviews.length})</h2>
 
                     <form onSubmit={handleReviewSubmit} className="review-form">
                         <textarea
-                            placeholder="Yorumunuzu yazın... (En az 10 karakter)"
+                            placeholder="Yorumunuzu yazın..."
                             value={newReview}
                             onChange={(e) => setNewReview(e.target.value)}
                             className="review-textarea"
                             rows="4"
                         />
-                        <button type="submit" className="review-submit-btn" disabled={submittingReview || newReview.trim().length < 10}>
+                        <button type="submit" className="review-submit-btn" disabled={submittingReview || newReview.trim().length < 1}>
                             {submittingReview ? 'Gönderiliyor...' : 'Yorum Yap'}
                         </button>
                     </form>
@@ -355,7 +382,6 @@ const ContentDetail = () => {
                                             </div>
                                         </div>
 
-                                        {/* YORUM DÜZENLEME/SİLME İKONLARI */}
                                         {currentUser && currentUser.id === review.user_id && (
                                             <div className="review-actions" style={{ display: 'flex', gap: '10px' }}>
                                                 {editingReviewId === review.id ? (
@@ -376,7 +402,6 @@ const ContentDetail = () => {
                                         )}
                                     </div>
 
-                                    {/* YORUM İÇERİĞİ VEYA DÜZENLEME ALANI */}
                                     {editingReviewId === review.id ? (
                                         <div className="edit-review-area" style={{ marginTop: '10px' }}>
                                             <textarea
@@ -399,7 +424,6 @@ const ContentDetail = () => {
                 </div>
             </div>
 
-            {/* LISTE SEÇİM MODALI */}
             {showListModal && (
                 <div className="modal-overlay" onClick={() => setShowListModal(false)}>
                     <div className="modal-content" onClick={e => e.stopPropagation()}>

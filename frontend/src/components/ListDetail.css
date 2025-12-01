@@ -120,26 +120,30 @@
     object-fit: cover;
 }
 
+/* SİLME BUTONU STİLİ */
 .btn-remove-item {
     position: absolute;
     top: 8px;
     right: 8px;
-    background: rgba(0,0,0,0.6);
+    background: #ef4444; /* Canlı Kırmızı */
     color: white;
-    border: none;
-    border-radius: 50%;
-    width: 28px;
-    height: 28px;
+    border: 2px solid white; /* Beyaz çerçeve ile daha belirgin */
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     opacity: 0;
-    transition: all 0.2s;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    z-index: 10;
 }
 
 .btn-remove-item:hover {
-    background: #ef4444;
+    background: #dc2626; /* Hover'da koyu kırmızı */
+    transform: scale(1.1);
 }
 
 .list-item-card:hover .btn-remove-item {

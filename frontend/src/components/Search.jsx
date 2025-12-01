@@ -195,7 +195,7 @@ const Search = () => {
                     </div>
                 )}
 
-                {/* Filters / Quick Links (Filtre paneli açıkken veya filtre modundayken gizlenebilir veya kalabilir) */}
+                {/* Filters / Quick Links */}
                 {mode !== 'search' && mode !== 'filtered' && (
                     <div className="section-buttons">
                         <button className={`section-button ${mode === 'popular' ? 'active' : ''}`} onClick={() => { setMode('popular'); setPage(1); loadData(1, 'popular', activeTab); }}>Popüler</button>
@@ -211,7 +211,14 @@ const Search = () => {
 
                 <div className="content-grid">
                     {results.map((item, index) => (
-                        <div key={`${item.id}-${index}`} className="content-card" onClick={() => navigate(`/content/${item.db_id || item.external_id || item.id}?type=${activeTab}`)}>
+                        <div
+                            key={`${item.id}-${index}`}
+                            className="content-card"
+                            onClick={() => navigate(
+                                `/content/${item.db_id || item.external_id || item.id}?type=${activeTab}`,
+                                { state: { initialRating: item.rating } } // DÜZELTME: Puan taşınıyor
+                            )}
+                        >
                             <div className="content-card-image">
                                 <img src={item.poster_url || 'https://via.placeholder.com/200x300?text=No+Image'} alt={item.title} onError={(e) => e.target.src='https://via.placeholder.com/200x300'} />
                                 {item.rating && <div className="content-rating-badge"><Star size={12} fill="white" /> {Number(item.rating).toFixed(1)}</div>}

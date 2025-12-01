@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Trash2, Film, Book, Calendar, X } from 'lucide-react';
+import { ArrowLeft, Minus, Film, Book, Calendar } from 'lucide-react'; // Minus eklendi
 import Navbar from './Navbar';
 import { customListAPI, authAPI } from '../services/api';
 import './ListDetail.css';
+import toast from 'react-hot-toast';
 
 const ListDetail = () => {
     const { id } = useParams();
@@ -22,11 +23,9 @@ const ListDetail = () => {
     const loadData = async () => {
         setLoading(true);
         try {
-            // 1. Mevcut kullanıcıyı çek (Yetki kontrolü için)
             const userRes = await authAPI.getMe();
             setCurrentUser(userRes.data.user);
 
-            // 2. Liste detaylarını çek
             const listRes = await customListAPI.getListDetails(id);
             setList(listRes.data.list);
             setItems(listRes.data.list.items || []);
@@ -39,26 +38,29 @@ const ListDetail = () => {
     };
 
     const handleDeleteList = async () => {
-        if (!window.confirm('Bu listeyi tamamen silmek istediğinize emin misiniz?')) return;
+        if (!window.confirm('Bu listeyi silmek istediğinize emin misiniz?')) return;
+        // Not: window.confirm şimdilik kalsın, çünkü "Emin misin?" sorusu için modal yapmak gerekir.
+        // Ama işlem sonucunu toast ile gösterebiliriz:
 
         try {
             await customListAPI.deleteList(id);
-            navigate('/account'); // Profil sayfasına dön
+            toast.success('Liste silindi'); // Başarılı
+            navigate('/account');
         } catch (error) {
-            alert('Liste silinemedi.');
+            toast.error('Liste silinemedi'); // Hata
         }
     };
 
     const handleRemoveItem = async (e, itemId) => {
-        e.stopPropagation(); // Karta tıklanmasını engelle
-        if (!window.confirm('Bu içeriği listeden çıkarmak istiyor musunuz?')) return;
+        e.stopPropagation();
+        if (!window.confirm('Listeden çıkarmak istediğinize emin misiniz?')) return;
 
         try {
             await customListAPI.removeItemFromList(id, itemId);
-            // Listeyi güncelle (item'ı arayüzden çıkar)
             setItems(prev => prev.filter(item => item.id !== itemId));
+            toast.success('İçerik listeden çıkarıldı'); // Başarılı
         } catch (error) {
-            alert('İçerik çıkarılamadı.');
+            toast.error('İşlem başarısız'); // Hata
         }
     };
 
@@ -93,7 +95,6 @@ const ListDetail = () => {
             <Navbar />
 
             <div className="list-container">
-                {/* Header */}
                 <div className="list-header">
                     <button onClick={() => navigate(-1)} className="back-link">
                         <ArrowLeft size={20} /> Listelere Dön
@@ -104,7 +105,7 @@ const ListDetail = () => {
                             <h1>{list.name}</h1>
                             {isOwner && (
                                 <button onClick={handleDeleteList} className="btn-delete-list" title="Listeyi Sil">
-                                    <Trash2 size={18} /> Listeyi Sil
+                                    <Minus size={18} /> Listeyi Sil
                                 </button>
                             )}
                         </div>
@@ -117,7 +118,6 @@ const ListDetail = () => {
                     </div>
                 </div>
 
-                {/* Items Grid */}
                 <div className="list-items-grid">
                     {items.length === 0 ? (
                         <div className="empty-list">
@@ -141,14 +141,14 @@ const ListDetail = () => {
                                         alt={item.title}
                                         className="item-poster"
                                     />
-                                    {/* Sadece liste sahibi kaldırabilir */}
                                     {isOwner && (
                                         <button
                                             className="btn-remove-item"
                                             onClick={(e) => handleRemoveItem(e, item.id)}
                                             title="Listeden Çıkar"
                                         >
-                                            <X size={16} />
+                                            {/* Kalın bir Eksi işareti */}
+                                            <Minus size={20} strokeWidth={3} />
                                         </button>
                                     )}
                                     <div className="item-type-badge">

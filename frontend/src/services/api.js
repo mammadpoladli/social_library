@@ -93,10 +93,10 @@ export const activityAPI = {
 
 // Activity Interaction API - EKSIK OLAN KISIM
 export const activityInteractionAPI = {
-    toggleLike: (data) => api.post('/activity-interactions/like', data),
-    getLikes: (activityType, activityId) => api.get(`/activity-interactions/likes/${activityType}/${activityId}`),
-    getComments: (activityType, activityId) => api.get(`/activity-interactions/comments/${activityType}/${activityId}`),
-    addComment: (data) => api.post('/activity-interactions/comment', data),
+    toggleLike: (data) => api.post('/activity/likes', data), // 'activity-interactions' yerine 'activity'
+    getLikes: (activityType, activityId) => api.get(`/activity/likes/${activityType}/${activityId}`),
+    getComments: (activityType, activityId) => api.get(`/activity/comments/${activityType}/${activityId}`),
+    addComment: (data) => api.post('/activity/comments', data),
 };
 
 // src/services/api.js dosyanıza bu fonksiyonları ekleyin:
