@@ -7,10 +7,10 @@ const api = axios.create({
     headers: {
         'Content-Type': 'application/json',
     },
-    timeout: 10000, // 10 saniye timeout
+    timeout: 10000,
 });
 
-// Token'ı her istekte ekle
+// Token Ekleme Interceptor
 api.interceptors.request.use(
     (config) => {
         const token = localStorage.getItem('token');
@@ -19,20 +19,15 @@ api.interceptors.request.use(
         }
         return config;
     },
-    (error) => {
-        return Promise.reject(error);
-    }
+    (error) => Promise.reject(error)
 );
 
-// Response interceptor - hataları yakala
+// Hata Yakalama Interceptor
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.code === 'ECONNABORTED') {
-            error.message = 'İstek zaman aşımına uğradı. Lütfen tekrar deneyin.';
-        } else if (error.message === 'Network Error') {
-            error.message = 'Sunucuya bağlanılamıyor. Backend sunucusunun çalıştığından emin olun.';
-        }
+        if (error.code === 'ECONNABORTED') error.message = 'İstek zaman aşımına uğradı.';
+        else if (error.message === 'Network Error') error.message = 'Sunucuya bağlanılamıyor.';
         return Promise.reject(error);
     }
 );
@@ -48,15 +43,10 @@ export const authAPI = {
 
 export const profileAPI = {
     getProfile: (userId) => api.get(`/profile/${userId}`),
-    // Güncellenen kısım:
     updateProfile: (data) => {
-        // Eğer data bir FormData objesiyse, başlığı ona göre ayarla
         if (data instanceof FormData) {
-            return api.put('/profile', data, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
+            return api.put('/profile', data, { headers: { 'Content-Type': 'multipart/form-data' } });
         }
-        // Değilse normal JSON olarak gönder (Eski yöntem desteği için)
         return api.put('/profile', data);
     },
 };
@@ -91,41 +81,25 @@ export const activityAPI = {
     getUserActivities: (userId, page = 1) => api.get(`/activities/user/${userId}?page=${page}`),
 };
 
-// Activity Interaction API - EKSIK OLAN KISIM
+// --- DÜZELTİLEN KISIM: Activity Interaction API ---
 export const activityInteractionAPI = {
-    toggleLike: (data) => api.post('/activity/likes', data), // 'activity-interactions' yerine 'activity'
+    // Backend'deki 'activityInteractionRoutes.js' ile uyumlu yollar:
+    toggleLike: (data) => api.post('/activity/likes', data),
     getLikes: (activityType, activityId) => api.get(`/activity/likes/${activityType}/${activityId}`),
     getComments: (activityType, activityId) => api.get(`/activity/comments/${activityType}/${activityId}`),
     addComment: (data) => api.post('/activity/comments', data),
 };
 
-// src/services/api.js dosyanıza bu fonksiyonları ekleyin:
-
 export const contentAPI = {
-    // İçerik arama
     search: (query, type, page = 1) => api.get(`/content/search?q=${encodeURIComponent(query)}&type=${type}&page=${page}`),
-
-    // Popüler içerikler
     getPopular: (type, page = 1) => api.get(`/content/popular?type=${type}&page=${page}`),
-
-    // En yüksek puanlılar
     getTopRated: (type, page = 1) => api.get(`/content/top-rated?type=${type}&page=${page}`),
-
-    // İçerik detayı
     getDetails: (id, type) => api.get(`/content/${id}?type=${type}`),
-
-    // Filtreleme
     filter: (params) => {
         const queryString = new URLSearchParams(params).toString();
         return api.get(`/content/filter?${queryString}`);
     }
 };
-
-// Eğer mevcut api.js dosyanız varsa, bu kısmı ekleyin:
-// export const contentAPI = { ... };
-
-
-// src/services/api.js dosyanıza bu fonksiyonları ekleyin:
 
 export const ratingAPI = {
     createOrUpdate: (data) => api.post('/ratings', data),
@@ -143,10 +117,14 @@ export const reviewAPI = {
     getUserReviews: (page = 1) => api.get(`/reviews/user?page=${page}`)
 };
 
-// api.js içine ekleyin
 export const userAPI = {
     searchUsers: (query) => api.get(`/users/search?q=${encodeURIComponent(query)}`),
     getUser: (userId) => api.get(`/users/${userId}`),
+};
+
+export const notificationAPI = {
+    getAll: () => api.get('/notifications'),
+    markAllRead: () => api.put('/notifications/read-all'),
 };
 
 export default api;

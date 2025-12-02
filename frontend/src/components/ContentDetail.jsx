@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
-import { Star, BookmarkPlus, BookmarkCheck, Clock, Calendar, User, Book, List, Plus, Trash2, Edit2, X } from 'lucide-react';
+import { Star, BookmarkPlus, BookmarkCheck, Clock, Calendar, User, Book, List, Plus, Trash2, Edit2, X, CornerDownRight } from 'lucide-react'; // İkon Eklendi
 import Navbar from './Navbar';
 import { contentAPI, libraryAPI, ratingAPI, reviewAPI, customListAPI, authAPI } from '../services/api';
 import toast from 'react-hot-toast';
@@ -10,7 +10,7 @@ const ContentDetail = () => {
     const [searchParams] = useSearchParams();
     const type = searchParams.get('type');
     const navigate = useNavigate();
-    const location = useLocation(); // DÜZELTME: Eklendi
+    const location = useLocation();
 
     const [content, setContent] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -25,15 +25,18 @@ const ContentDetail = () => {
     const [reviews, setReviews] = useState([]);
     const [newReview, setNewReview] = useState('');
     const [submittingReview, setSubmittingReview] = useState(false);
+
+    // Yorum Düzenleme & Yanıtlama State'leri
     const [editingReviewId, setEditingReviewId] = useState(null);
     const [editReviewText, setEditReviewText] = useState('');
+    const [replyingTo, setReplyingTo] = useState(null); // Yanıt verilen yorum ID'si
+    const [replyText, setReplyText] = useState(''); // Yanıt metni
 
     // Custom List States
     const [showListModal, setShowListModal] = useState(false);
     const [userLists, setUserLists] = useState([]);
     const [loadingLists, setLoadingLists] = useState(false);
 
-    // DÜZELTME: Yan sayfadan gelen puanı al
     const previewRating = location.state?.initialRating;
 
     useEffect(() => {
@@ -92,17 +95,18 @@ const ContentDetail = () => {
     const handleAddToList = async (listId) => {
         try {
             await customListAPI.addItemToList(listId, { content_id: content.id });
-            toast.success('İçerik listeye eklendi!'); // Başarılı
+            toast.success('İçerik listeye eklendi!');
             setShowListModal(false);
         } catch (error) {
-            toast.error(error.response?.data?.error || 'Ekleme başarısız'); // Hata
+            toast.error(error.response?.data?.error || 'Ekleme başarısız');
         }
     };
 
+    // YENİ YORUM GÖNDERME
     const handleReviewSubmit = async (e) => {
         e.preventDefault();
-        if (!newReview.trim() || newReview.trim().length < 1) {
-            toast.error('Lütfen bir yorum yazın'); // Uyarı
+        if (!newReview.trim()) {
+            toast.error('Lütfen bir yorum yazın');
             return;
         }
 
@@ -111,11 +115,33 @@ const ContentDetail = () => {
             await reviewAPI.create({ content_id: content.id, review_text: newReview.trim() });
             setNewReview('');
             await loadReviews();
-            toast.success('Yorumunuz paylaşıldı!'); // Başarılı
+            toast.success('Yorumunuz paylaşıldı!');
         } catch (error) {
-            toast.error('Yorum gönderilemedi'); // Hata
+            toast.error('Yorum gönderilemedi');
         } finally {
             setSubmittingReview(false);
+        }
+    };
+
+    // YANIT GÖNDERME (REPLY)
+    const handleReplySubmit = async (parentId) => {
+        if (!replyText.trim()) {
+            toast.error('Yanıt boş olamaz');
+            return;
+        }
+
+        try {
+            await reviewAPI.create({
+                content_id: content.id,
+                review_text: replyText.trim(),
+                parent_id: parentId // Yanıt verilen yorumun ID'si
+            });
+            setReplyText('');
+            setReplyingTo(null);
+            await loadReviews();
+            toast.success('Yanıtınız gönderildi!');
+        } catch (error) {
+            toast.error('Yanıt gönderilemedi');
         }
     };
 
@@ -124,8 +150,9 @@ const ContentDetail = () => {
             try {
                 await reviewAPI.delete(reviewId);
                 await loadReviews();
+                toast.success('Yorum silindi');
             } catch (error) {
-                alert('Silme işlemi başarısız');
+                toast.error('Silme işlemi başarısız');
             }
         }
     };
@@ -136,7 +163,7 @@ const ContentDetail = () => {
     };
 
     const handleUpdateReview = async (reviewId) => {
-        if (!editReviewText.trim() || editReviewText.trim().length < 1) {
+        if (!editReviewText.trim()) {
             toast.error('Yorum boş olamaz');
             return;
         }
@@ -158,25 +185,34 @@ const ContentDetail = () => {
             });
             setUserRating(rating);
             await loadContentDetails();
+            toast.success('Puan verildi!');
         } catch (error) {
-            alert('Puanlama hatası');
+            toast.error('Puanlama hatası');
         }
     };
 
     const handleLibraryAction = async (status) => {
         try {
-            if (libraryStatus === status) return;
-            await libraryAPI.addToLibrary({ content_id: content.id, status: status });
-            setLibraryStatus(status);
+            const response = await libraryAPI.addToLibrary({
+                content_id: content.id,
+                status: status
+            });
 
-            // Duruma göre özel mesaj
-            const messages = {
-                'watched': 'İzledim listesine eklendi 🎬',
-                'to_watch': 'İzlenecekler listesine eklendi 🍿',
-                'read': 'Okudum listesine eklendi 📚',
-                'to_read': 'Okunacaklar listesine eklendi 📖'
-            };
-            toast.success(messages[status] || 'Kütüphane güncellendi');
+            const action = response.data.action;
+
+            if (action === 'removed') {
+                setLibraryStatus(null);
+                toast.success('Listeden çıkarıldı');
+            } else {
+                setLibraryStatus(status);
+                const messages = {
+                    'watched': 'İzledim olarak işaretlendi ✅',
+                    'to_watch': 'İzlenecekler listesine alındı 🍿',
+                    'read': 'Okudum olarak işaretlendi 📚',
+                    'to_read': 'Okunacaklar listesine alındı 📖'
+                };
+                toast.success(messages[status]);
+            }
         } catch (error) {
             toast.error('İşlem başarısız');
         }
@@ -267,10 +303,7 @@ const ContentDetail = () => {
                                 </div>
                             )}
 
-                            {/* DÜZELTME: GÜNCELLENEN PUAN ALANI */}
                             <div className="content-rating-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '20px' }}>
-
-                                {/* 1. KUTU: DIŞ KAYNAK PUANI */}
                                 <div className="external-rating">
                                     <div className="rating-label" style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
                                         {type === 'film' ? 'TMDb Puanı' : 'Google Books'}
@@ -287,7 +320,6 @@ const ContentDetail = () => {
                                     </div>
                                 </div>
 
-                                {/* 2. KUTU: PLATFORM PUANI */}
                                 <div className="platform-rating">
                                     <div className="rating-label" style={{ color: '#fbbf24', fontSize: '0.9rem' }}>
                                         Sosyal Kütüphane
@@ -303,12 +335,21 @@ const ContentDetail = () => {
                                     </div>
                                 </div>
 
-                                {/* 3. KUTU: KULLANICININ PUANI */}
                                 <div className="user-rating">
                                     <div className="rating-label" style={{ color: '#fff', fontSize: '0.9rem' }}>
                                         Puanınız
                                     </div>
-                                    {renderStars(userRating, true, 28)}
+                                    <div className="rating-value" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <span className="rating-number" style={{ fontSize: '2rem', fontWeight: '800', color: userRating > 0 ? '#fbbf24' : 'rgba(255,255,255,0.3)' }}>
+                                            {userRating > 0 ? userRating : '-'}
+                                        </span>
+                                        <div style={{ display: 'flex', marginLeft: 'auto' }}>
+                                            {renderStars(userRating, true, 20)}
+                                        </div>
+                                    </div>
+                                    <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)', marginTop: '4px' }}>
+                                        {userRating > 0 ? 'Puan verildi' : 'Puanlamak için tıklayın'}
+                                    </div>
                                 </div>
                             </div>
 
@@ -368,7 +409,15 @@ const ContentDetail = () => {
                             <p className="no-reviews">Henüz yorum yapılmamış.</p>
                         ) : (
                             reviews.map((review) => (
-                                <div key={review.id} className="review-card">
+                                <div
+                                    key={review.id}
+                                    className="review-card"
+                                    style={{
+                                        marginLeft: review.parent_id ? '40px' : '0',
+                                        borderLeft: review.parent_id ? '4px solid #e2e8f0' : '1px solid #e2e8f0',
+                                        background: review.parent_id ? '#fdfdfd' : '#f8fafc'
+                                    }}
+                                >
                                     <div className="review-header">
                                         <div className="review-user">
                                             <img
@@ -382,24 +431,31 @@ const ContentDetail = () => {
                                             </div>
                                         </div>
 
-                                        {currentUser && currentUser.id === review.user_id && (
-                                            <div className="review-actions" style={{ display: 'flex', gap: '10px' }}>
-                                                {editingReviewId === review.id ? (
-                                                    <button onClick={() => setEditingReviewId(null)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748b' }}>
-                                                        <X size={18} />
+                                        <div style={{ display: 'flex', gap: '10px' }}>
+                                            {/* YANITLA BUTONU (Sadece giriş yapmış kullanıcılar için) */}
+                                            {currentUser && (
+                                                <button
+                                                    onClick={() => {
+                                                        setReplyingTo(replyingTo === review.id ? null : review.id);
+                                                        setReplyText('');
+                                                    }}
+                                                    style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px' }}
+                                                >
+                                                    <CornerDownRight size={14} /> Yanıtla
+                                                </button>
+                                            )}
+
+                                            {currentUser && currentUser.id === review.user_id && (
+                                                <>
+                                                    <button onClick={() => startEditingReview(review)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#667eea' }}>
+                                                        <Edit2 size={16} />
                                                     </button>
-                                                ) : (
-                                                    <>
-                                                        <button onClick={() => startEditingReview(review)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#667eea' }}>
-                                                            <Edit2 size={18} />
-                                                        </button>
-                                                        <button onClick={() => handleDeleteReview(review.id)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444' }}>
-                                                            <Trash2 size={18} />
-                                                        </button>
-                                                    </>
-                                                )}
-                                            </div>
-                                        )}
+                                                    <button onClick={() => handleDeleteReview(review.id)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444' }}>
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                </>
+                                            )}
+                                        </div>
                                     </div>
 
                                     {editingReviewId === review.id ? (
@@ -410,12 +466,36 @@ const ContentDetail = () => {
                                                 className="review-textarea"
                                                 style={{ marginBottom: '8px' }}
                                             />
-                                            <button onClick={() => handleUpdateReview(review.id)} className="btn-primary" style={{ padding: '6px 12px', fontSize: '14px' }}>
-                                                Güncelle
-                                            </button>
+                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                <button onClick={() => handleUpdateReview(review.id)} className="btn-primary" style={{ padding: '6px 12px', fontSize: '14px' }}>
+                                                    Güncelle
+                                                </button>
+                                                <button onClick={() => setEditingReviewId(null)} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '14px' }}>
+                                                    İptal
+                                                </button>
+                                            </div>
                                         </div>
                                     ) : (
                                         <p className="review-text">{review.review_text}</p>
+                                    )}
+
+                                    {/* YANIT FORMU (Sadece 'Yanıtla'ya basınca açılır) */}
+                                    {replyingTo === review.id && (
+                                        <div className="reply-form fade-in" style={{ marginTop: '15px', padding: '15px', background: '#f1f5f9', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                                            <textarea
+                                                placeholder={`@${review.username} kullanıcısına yanıt ver...`}
+                                                value={replyText}
+                                                onChange={(e) => setReplyText(e.target.value)}
+                                                className="review-textarea"
+                                                rows="2"
+                                                style={{ fontSize: '14px' }}
+                                                autoFocus
+                                            />
+                                            <div style={{ display: 'flex', gap: '10px', marginTop: '8px', justifyContent: 'flex-end' }}>
+                                                <button onClick={() => setReplyingTo(null)} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '13px' }}>İptal</button>
+                                                <button onClick={() => handleReplySubmit(review.id)} className="btn-primary" style={{ padding: '6px 12px', fontSize: '13px' }}>Yanıtla</button>
+                                            </div>
+                                        </div>
                                     )}
                                 </div>
                             ))
