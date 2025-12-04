@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
-import { Star, BookmarkPlus, BookmarkCheck, Clock, Calendar, User, Book, List, Plus, Trash2, Edit2, X, CornerDownRight } from 'lucide-react'; // İkon Eklendi
+// Heart ikonu eklendi
+import { Star, BookmarkPlus, BookmarkCheck, Clock, Calendar, User, Book, List, Plus, Trash2, Edit2, X, CornerDownRight, Heart } from 'lucide-react';
 import Navbar from './Navbar';
-import { contentAPI, libraryAPI, ratingAPI, reviewAPI, customListAPI, authAPI } from '../services/api';
+// activityInteractionAPI eklendi
+import { contentAPI, libraryAPI, ratingAPI, reviewAPI, customListAPI, authAPI, activityInteractionAPI } from '../services/api';
 import toast from 'react-hot-toast';
 
 const ContentDetail = () => {
@@ -101,6 +103,36 @@ const ContentDetail = () => {
             toast.error(error.response?.data?.error || 'Ekleme başarısız');
         }
     };
+
+    // --- YENİ EKLENEN: YORUM BEĞENME FONKSİYONU ---
+    const handleLikeReview = async (reviewId) => {
+        try {
+            const response = await activityInteractionAPI.toggleLike({
+                activity_type: 'review',
+                activity_id: reviewId
+            });
+
+            // State'i güncelle (Sayfayı yenilemeden UI'ı değiştir)
+            setReviews(prevReviews => prevReviews.map(review => {
+                if (review.id === reviewId) {
+                    return {
+                        ...review,
+                        is_liked: response.data.is_liked,
+                        like_count: response.data.like_count
+                    };
+                }
+                return review;
+            }));
+
+            if(response.data.is_liked) {
+                toast.success('Yorum beğenildi');
+            }
+        } catch (error) {
+            console.error('Beğeni hatası:', error);
+            toast.error('İşlem başarısız (Giriş yapmanız gerekebilir)');
+        }
+    };
+    // ------------------------------------------------
 
     // YENİ YORUM GÖNDERME
     const handleReviewSubmit = async (e) => {
@@ -431,8 +463,34 @@ const ContentDetail = () => {
                                             </div>
                                         </div>
 
-                                        <div style={{ display: 'flex', gap: '10px' }}>
-                                            {/* YANITLA BUTONU (Sadece giriş yapmış kullanıcılar için) */}
+                                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+
+                                            {/* --- YORUM BEĞENİ BUTONU --- */}
+                                            <button
+                                                onClick={() => handleLikeReview(review.id)}
+                                                style={{
+                                                    border: 'none',
+                                                    background: 'none',
+                                                    cursor: 'pointer',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '4px',
+                                                    color: review.is_liked ? '#ef4444' : '#64748b',
+                                                    transition: 'all 0.2s'
+                                                }}
+                                                title={review.is_liked ? "Beğeniyi Geri Al" : "Beğen"}
+                                            >
+                                                <Heart
+                                                    size={16}
+                                                    fill={review.is_liked ? "currentColor" : "none"}
+                                                />
+                                                <span style={{ fontSize: '13px', fontWeight: 500 }}>
+                                                    {review.like_count || 0}
+                                                </span>
+                                            </button>
+                                            {/* --------------------------- */}
+
+                                            {/* YANITLA BUTONU */}
                                             {currentUser && (
                                                 <button
                                                     onClick={() => {
