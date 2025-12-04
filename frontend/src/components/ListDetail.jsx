@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Minus, Film, Book, Calendar } from 'lucide-react'; // Minus eklendi
+import { ArrowLeft, Minus, Film, Book, Calendar } from 'lucide-react';
 import Navbar from './Navbar';
 import { customListAPI, authAPI } from '../services/api';
 import './ListDetail.css';
@@ -39,15 +39,14 @@ const ListDetail = () => {
 
     const handleDeleteList = async () => {
         if (!window.confirm('Bu listeyi silmek istediğinize emin misiniz?')) return;
-        // Not: window.confirm şimdilik kalsın, çünkü "Emin misin?" sorusu için modal yapmak gerekir.
-        // Ama işlem sonucunu toast ile gösterebiliriz:
+
 
         try {
             await customListAPI.deleteList(id);
-            toast.success('Liste silindi'); // Başarılı
+            toast.success('Liste silindi');
             navigate('/account');
         } catch (error) {
-            toast.error('Liste silinemedi'); // Hata
+            toast.error('Liste silinemedi');
         }
     };
 
@@ -58,9 +57,9 @@ const ListDetail = () => {
         try {
             await customListAPI.removeItemFromList(id, itemId);
             setItems(prev => prev.filter(item => item.id !== itemId));
-            toast.success('İçerik listeden çıkarıldı'); // Başarılı
+            toast.success('İçerik listeden çıkarıldı');
         } catch (error) {
-            toast.error('İşlem başarısız'); // Hata
+            toast.error('İşlem başarısız');
         }
     };
 
@@ -147,7 +146,6 @@ const ListDetail = () => {
                                             onClick={(e) => handleRemoveItem(e, item.id)}
                                             title="Listeden Çıkar"
                                         >
-                                            {/* Kalın bir Eksi işareti */}
                                             <Minus size={20} strokeWidth={3} />
                                         </button>
                                     )}

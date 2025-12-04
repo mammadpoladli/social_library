@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { activityAPI, activityInteractionAPI, userAPI } from '../services/api';
 import { formatTimeAgo } from '../utils/dateUtils';
 import Navbar from './Navbar';
-import toast from 'react-hot-toast'; // Toast Eklendi
+import toast from 'react-hot-toast';
 import './Home.css';
 
 const Home = () => {
@@ -13,11 +13,9 @@ const Home = () => {
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState(true);
-    const [likes, setLikes] = useState({});
     const [error, setError] = useState(null);
     const observerTarget = useRef(null);
 
-    // Kullanıcı Arama State'leri
     const [showUserSearch, setShowUserSearch] = useState(false);
     const [userSearchQuery, setUserSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState([]);
@@ -38,32 +36,6 @@ const Home = () => {
             } else {
                 setActivities(prev => [...prev, ...newActivities]);
                 setPage(prev => prev + 1);
-
-                // Beğeni verilerini çek
-                const likesPromises = newActivities.map(async (activity) => {
-                    try {
-                        const likeResponse = await activityInteractionAPI.getLikes(
-                            activity.activity_type,
-                            activity.id
-                        );
-                        return {
-                            key: `${activity.activity_type}_${activity.id}`,
-                            data: likeResponse.data
-                        };
-                    } catch (error) {
-                        return {
-                            key: `${activity.activity_type}_${activity.id}`,
-                            data: { is_liked: false, like_count: 0 }
-                        };
-                    }
-                });
-
-                const likesData = await Promise.all(likesPromises);
-                const likesMap = {};
-                likesData.forEach(({ key, data }) => {
-                    likesMap[key] = data;
-                });
-                setLikes(prev => ({ ...prev, ...likesMap }));
             }
         } catch (error) {
             console.error('Aktiviteler yüklenemedi:', error);
@@ -71,7 +43,6 @@ const Home = () => {
                 localStorage.removeItem('token');
                 navigate('/login');
             } else {
-                // Sadece ilk sayfada hata varsa göster, sonraki sayfalarda sessiz kal
                 if (page === 1) setError('Akış yüklenemedi. Lütfen internet bağlantınızı kontrol edin.');
             }
             setHasMore(false);
@@ -84,7 +55,6 @@ const Home = () => {
         loadActivities();
     }, []);
 
-    // Sonsuz Kaydırma
     useEffect(() => {
         const observer = new IntersectionObserver(
             entries => {
@@ -106,31 +76,33 @@ const Home = () => {
         };
     }, [hasMore, loading]);
 
-    // BEĞENİ FONKSİYONU (GÜNCELLENDİ)
     const handleLike = async (activity) => {
-        const key = `${activity.activity_type}_${activity.id}`;
-
         try {
-            const response = await activityInteractionAPI.toggleLike({
+            setActivities(prevActivities => prevActivities.map(act => {
+                if (act.id === activity.id && act.activity_type === activity.activity_type) {
+                    const isNowLiked = !act.is_liked;
+                    return {
+                        ...act,
+                        is_liked: isNowLiked,
+                        like_count: isNowLiked
+                            ? parseInt(act.like_count) + 1
+                            : parseInt(act.like_count) - 1
+                    };
+                }
+                return act;
+            }));
+
+            await activityInteractionAPI.toggleLike({
                 activity_type: activity.activity_type,
                 activity_id: activity.id
             });
 
-            // State'i güncelle
-            setLikes(prev => ({
-                ...prev,
-                [key]: {
-                    is_liked: response.data.is_liked,
-                    like_count: parseInt(response.data.like_count)
-                }
-            }));
         } catch (error) {
             console.error('Beğeni işlemi başarısız:', error);
             toast.error('İşlem gerçekleştirilemedi');
         }
     };
 
-    // Kullanıcı Arama Fonksiyonları (Aynı Kaldı)
     const handleUserSearch = async (query) => {
         if (!query || query.trim().length < 2) {
             setSearchResults([]);
@@ -157,10 +129,8 @@ const Home = () => {
     };
 
     const ActivityCard = ({ activity }) => {
-        const key = `${activity.activity_type}_${activity.id}`;
-        const likeData = likes[key] || { is_liked: false, like_count: 0 };
-        const isLiked = likeData.is_liked;
-        const likeCount = likeData.like_count;
+        const isLiked = activity.is_liked;
+        const likeCount = activity.like_count;
 
         return (
             <div className="activity-card fade-in">
@@ -228,7 +198,6 @@ const Home = () => {
                     </div>
                 </div>
 
-                {/* GÜNCELLENEN FOOTER */}
                 <div className="activity-footer">
                     <button
                         onClick={() => handleLike(activity)}
@@ -255,7 +224,6 @@ const Home = () => {
             <Navbar />
             <div className="home-content">
                 <div className="feed-wrapper">
-                    {/* Kullanıcı Arama Başlığı */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
                         <h2 className="feed-title">Akışınız</h2>
                         <button
@@ -267,7 +235,6 @@ const Home = () => {
                         </button>
                     </div>
 
-                    {/* Kullanıcı Arama Paneli (Aynı Kaldı) */}
                     {showUserSearch && (
                         <div className="user-search-panel fade-in" style={{background: 'rgba(30, 58, 138, 0.15)', border: '1px solid rgba(100, 108, 255, 0.3)', borderRadius: '12px', padding: '1.5rem', marginBottom: '1.5rem'}}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>

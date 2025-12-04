@@ -10,7 +10,7 @@ const api = axios.create({
     timeout: 10000,
 });
 
-// Token Ekleme Interceptor
+
 api.interceptors.request.use(
     (config) => {
         const token = localStorage.getItem('token');
@@ -22,7 +22,6 @@ api.interceptors.request.use(
     (error) => Promise.reject(error)
 );
 
-// Hata Yakalama Interceptor
 api.interceptors.response.use(
     (response) => response,
     (error) => {
@@ -81,9 +80,7 @@ export const activityAPI = {
     getUserActivities: (userId, page = 1) => api.get(`/activities/user/${userId}?page=${page}`),
 };
 
-// --- DÜZELTİLEN KISIM: Activity Interaction API ---
 export const activityInteractionAPI = {
-    // Backend'deki 'activityInteractionRoutes.js' ile uyumlu yollar:
     toggleLike: (data) => api.post('/activity/likes', data),
     getLikes: (activityType, activityId) => api.get(`/activity/likes/${activityType}/${activityId}`),
     getComments: (activityType, activityId) => api.get(`/activity/comments/${activityType}/${activityId}`),

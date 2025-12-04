@@ -1,10 +1,10 @@
 const jwt = require('jsonwebtoken');
+const pool = require('../config/database');
 
 const protect = async (req, res, next) => {
     try {
         let token;
 
-        // Token'ı header'dan al
         if (
             req.headers.authorization &&
             req.headers.authorization.startsWith('Bearer')
@@ -16,7 +16,6 @@ const protect = async (req, res, next) => {
             return res.status(401).json({ error: 'Giriş yapmanız gerekiyor' });
         }
 
-        // Token'ı doğrula
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         req.userId = decoded.id;
 
@@ -27,4 +26,26 @@ const protect = async (req, res, next) => {
     }
 };
 
-module.exports = { protect };
+const optionalProtect = async (req, res, next) => {
+    try {
+        let token;
+        if (
+            req.headers.authorization &&
+            req.headers.authorization.startsWith('Bearer')
+        ) {
+            token = req.headers.authorization.split(' ')[1];
+        }
+
+        if (token) {
+            const decoded = jwt.verify(token, process.env.JWT_SECRET);
+            req.userId = decoded.id;
+        } else {
+            req.userId = null;
+        }
+    } catch (error) {
+        req.userId = null;
+    }
+    next();
+};
+
+module.exports = { protect, optionalProtect };

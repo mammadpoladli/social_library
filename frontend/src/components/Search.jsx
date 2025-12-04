@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search as SearchIcon, Film, Book, Star, Filter, X } from 'lucide-react';
 import Navbar from './Navbar';
 import { contentAPI } from '../services/api';
-//import './Search.css';
+
 
 const Search = () => {
     const navigate = useNavigate();
@@ -13,20 +13,19 @@ const Search = () => {
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState(true);
-    const [mode, setMode] = useState('popular'); // 'popular', 'search', 'top', 'filtered'
+    const [mode, setMode] = useState('popular');
 
-    // Filtre State'leri
+
     const [showFilters, setShowFilters] = useState(false);
     const [filters, setFilters] = useState({ genre: '', year: '', minRating: '' });
 
     useEffect(() => {
-        // Sekme değişince her şeyi sıfırla
         setResults([]);
         setPage(1);
         setHasMore(true);
         setQuery('');
         setMode('popular');
-        setFilters({ genre: '', year: '', minRating: '' }); // Filtreleri temizle
+        setFilters({ genre: '', year: '', minRating: '' });
         setShowFilters(false);
         loadData(1, 'popular', activeTab);
     }, [activeTab]);
@@ -40,7 +39,6 @@ const Search = () => {
             } else if (currentMode === 'top') {
                 response = await contentAPI.getTopRated(currentType, pageNum);
             } else if (currentMode === 'filtered') {
-                // Filtreleme isteği
                 const params = {
                     type: currentType,
                     page: pageNum,
@@ -78,7 +76,7 @@ const Search = () => {
         setMode('search');
         setPage(1);
         setHasMore(true);
-        setShowFilters(false); // Arama yapınca filtreyi kapat
+        setShowFilters(false);
         loadData(1, 'search', activeTab, query);
     };
 
@@ -137,7 +135,6 @@ const Search = () => {
                     </form>
                 </div>
 
-                {/* FILTRE PANELİ */}
                 {showFilters && (
                     <div className="filter-panel fade-in">
                         <div className="filter-header">
@@ -195,7 +192,6 @@ const Search = () => {
                     </div>
                 )}
 
-                {/* Filters / Quick Links */}
                 {mode !== 'search' && mode !== 'filtered' && (
                     <div className="section-buttons">
                         <button className={`section-button ${mode === 'popular' ? 'active' : ''}`} onClick={() => { setMode('popular'); setPage(1); loadData(1, 'popular', activeTab); }}>Popüler</button>
@@ -216,7 +212,7 @@ const Search = () => {
                             className="content-card"
                             onClick={() => navigate(
                                 `/content/${item.db_id || item.external_id || item.id}?type=${activeTab}`,
-                                { state: { initialRating: item.rating } } // DÜZELTME: Puan taşınıyor
+                                { state: { initialRating: item.rating } }
                             )}
                         >
                             <div className="content-card-image">

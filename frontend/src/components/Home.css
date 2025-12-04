@@ -26,7 +26,6 @@
     letter-spacing: -0.02em;
 }
 
-/* Error Banner */
 .error-banner {
     background: rgba(239, 68, 68, 0.15);
     border: 1px solid rgba(239, 68, 68, 0.3);
@@ -38,7 +37,6 @@
 
 .error-banner p { margin: 0; }
 
-/* Empty State */
 .empty-state {
     background: rgba(100, 108, 255, 0.08);
     border: 2px dashed var(--border-color);
@@ -65,7 +63,6 @@
 }
 .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(100, 108, 255, 0.3); }
 
-/* Activity Card */
 .activity-card {
     background: rgba(30, 58, 138, 0.15);
     border: 1px solid var(--border-color);
@@ -81,7 +78,6 @@
     box-shadow: 0 8px 16px rgba(100, 108, 255, 0.1);
 }
 
-/* Activity Header */
 .activity-header {
     display: flex;
     gap: 1rem;
@@ -101,7 +97,6 @@
 .activity-action { color: rgba(248, 250, 252, 0.7); font-size: 0.95rem; }
 .activity-time { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: rgba(248, 250, 252, 0.5); }
 
-/* Activity Body */
 .activity-body { padding: 1.25rem; }
 .activity-content { display: flex; gap: 1.25rem; align-items: flex-start; }
 .activity-poster-wrapper { flex-shrink: 0; width: 120px; height: 180px; }
@@ -121,14 +116,12 @@
 .activity-item-title:hover { color: var(--primary-color); }
 .activity-metadata { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; color: rgba(248, 250, 252, 0.7); margin: 0; }
 
-/* Stars Rating */
 .activity-rating { margin-top: 0.75rem; }
 .activity-stars { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
 .star-filled { fill: #fbbf24; color: #fbbf24; }
 .star-empty { color: rgba(248, 250, 252, 0.3); }
 .star-rating { margin-left: 0.5rem; font-weight: 700; font-size: 1.125rem; color: var(--text-light); }
 
-/* Review */
 .activity-review { margin-top: 0.75rem; }
 .review-text { color: rgba(248, 250, 252, 0.85); line-height: 1.6; margin: 0; word-break: break-word; }
 .read-more-btn {
@@ -138,7 +131,6 @@
 }
 .read-more-btn:hover { color: var(--primary-hover); text-decoration: underline; }
 
-/* Activity Footer */
 .activity-footer {
     display: flex; gap: 0.75rem; padding: 0.75rem 1rem;
     border-top: 1px solid var(--border-color);
@@ -151,7 +143,7 @@
     background: transparent;
     border: 1px solid rgba(100, 108, 255, 0.2);
     color: rgba(248, 250, 252, 0.7);
-    border-radius: 20px; /* Yuvarlak Buton */
+    border-radius: 20px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -164,18 +156,16 @@
     color: var(--primary-color);
 }
 
-/* LIKED STATE (Beğenilmiş Durum) */
 .action-button.liked {
-    background: rgba(239, 68, 68, 0.15); /* Kırmızımsı Arka Plan */
-    border-color: rgba(239, 68, 68, 0.5); /* Kırmızı Çerçeve */
-    color: #f87171; /* Kırmızı Yazı */
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #f87171;
 }
 
 .action-button.liked:hover {
     background: rgba(239, 68, 68, 0.25);
 }
 
-/* Kalp Animasyonu */
 .fill-current {
     fill: currentColor;
     animation: heartPop 0.3s ease-out;
@@ -187,7 +177,6 @@
     100% { transform: scale(1); }
 }
 
-/* Loading */
 .loading-spinner { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 2rem; }
 .spinner {
     width: 40px; height: 40px;
@@ -202,7 +191,6 @@
 .end-message p { margin: 0; }
 .observer-target { height: 20px; }
 
-/* Responsive */
 @media (max-width: 768px) {
     .home-content { padding: 1rem 0.75rem; }
     .feed-wrapper { padding: 0; }

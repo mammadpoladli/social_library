@@ -40,7 +40,7 @@
     }
 }
 
-/* Error Banner */
+
 .error-banner {
     background: rgba(239, 68, 68, 0.1);
     border: 1px solid rgba(239, 68, 68, 0.2);
@@ -55,7 +55,7 @@
     font-weight: 500;
 }
 
-/* Profile Header */
+
 .profile-header {
     background: rgba(248, 250, 252, 0.8);
     border: 1px solid rgba(100, 108, 255, 0.1);
@@ -102,7 +102,7 @@
     color: white;
 }
 
-/* Profile Info Section */
+
 .profile-info-section {
     display: flex;
     flex-direction: column;
@@ -180,7 +180,7 @@
     color: #0f172a;
 }
 
-/* Stats */
+
 .profile-stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -217,7 +217,7 @@
     color: rgba(15, 23, 42, 0.6);
 }
 
-/* Bio */
+
 .profile-bio {
     color: rgba(15, 23, 42, 0.8);
     line-height: 1.6;
@@ -225,7 +225,7 @@
     font-size: 0.95rem;
 }
 
-/* Edit Form */
+
 .profile-edit-form {
     display: flex;
     flex-direction: column;
@@ -295,7 +295,7 @@
     transform: none;
 }
 
-/* Sections */
+
 .profile-section {
     margin-bottom: 2rem;
 }
@@ -308,7 +308,7 @@
     color: #0f172a;
 }
 
-/* Library Tabs */
+
 .library-tabs {
     display: flex;
     gap: 1rem;
@@ -353,7 +353,7 @@
     font-weight: 700;
 }
 
-/* Library Grid */
+
 .library-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -427,7 +427,7 @@
     margin-bottom: 1rem;
 }
 
-/* Custom Lists Grid */
+
 .custom-lists-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -472,7 +472,7 @@
     flex-shrink: 0;
 }
 
-/* Activities List */
+
 .activities-list {
     display: flex;
     flex-direction: column;
@@ -529,7 +529,7 @@
     color: rgba(15, 23, 42, 0.5);
 }
 
-/* Bottom Actions */
+
 .profile-actions-bottom {
     display: flex;
     gap: 1rem;
@@ -574,7 +574,7 @@
     border-color: rgba(239, 68, 68, 0.3);
 }
 
-/* Modal */
+
 .modal-overlay {
     position: fixed;
     top: 0;
@@ -663,12 +663,10 @@
     box-shadow: 0 6px 12px rgba(100, 108, 255, 0.3);
 }
 
-/* --- YENİ EKLENEN STİLLER (Fotoğraf ve Modal için) --- */
 
-/* Fotoğraf Düzenleme Butonları (DİKDÖRTGEN ve YAZILI) */
 .avatar-edit-buttons {
     display: flex;
-    flex-direction: column; /* Butonları alt alta diz */
+    flex-direction: column;
     gap: 10px;
     margin-top: 16px;
     width: 100%;
@@ -686,14 +684,13 @@
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
-    width: 100%; /* Butonlar avatar genişliğine yayılmasın diye max-width verebilirsin */
+    width: 100%;
     max-width: 160px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-/* Yükle Butonu Stili (Mavi/Mor) */
 .btn-avatar-action.upload {
-    background-color: var(--primary-color); /* Veya #6366f1 */
+    background-color: var(--primary-color);
     color: white;
 }
 
@@ -702,7 +699,7 @@
     transform: translateY(-2px);
 }
 
-/* Sil Butonu Stili (Kırmızı/Açık Kırmızı) */
+
 .btn-avatar-action.delete {
     background-color: #fee2e2;
     color: #ef4444;
@@ -714,7 +711,6 @@
     color: #dc2626;
 }
 
-/* Tıklanabilir İstatistikler */
 .stat-card.clickable {
     cursor: pointer;
 }
@@ -724,7 +720,6 @@
     transform: translateY(-4px);
 }
 
-/* User List Modal İçeriği */
 .user-list-modal {
     padding: 24px;
 }
@@ -759,7 +754,6 @@
     flex-shrink: 0;
 }
 
-/* Responsive */
 @media (max-width: 768px) {
     .account-container {
         padding: 1.5rem 0.75rem;
@@ -829,10 +823,6 @@
     }
 }
 
-/* ... Önceki CSS kodlarınız ... */
-
-/* --- MODAL LİSTE STİLLERİ (GÜNCELLENDİ) --- */
-
 .user-list-item {
     display: flex;
     align-items: center;
@@ -851,13 +841,12 @@
 .user-list-item img {
     width: 48px;
     height: 48px;
-    border-radius: 50%; /* Kullanıcılar için yuvarlak */
+    border-radius: 50%;
     object-fit: cover;
     flex-shrink: 0;
     border: 1px solid #e2e8f0;
 }
 
-/* Filmler için dikdörtgen poster */
 .user-list-item img[style*="border-radius: 4px"] {
     border-radius: 4px;
     width: 40px;
@@ -873,11 +862,11 @@
 
 .user-list-title {
     font-weight: 600;
-    color: #1e293b; /* Koyu, net renk */
+    color: #1e293b;
     font-size: 1rem;
 }
 
 .user-list-sub {
     font-size: 0.85rem;
-    color: #64748b; /* Okunabilir gri */
+    color: #64748b;
 }

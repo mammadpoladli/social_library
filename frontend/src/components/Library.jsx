@@ -8,8 +8,8 @@ import './Library.css';
 const Library = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState('all'); // 'all', 'film', 'kitap', 'lists'
-    const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'finished', 'planned'
+    const [activeTab, setActiveTab] = useState('all');
+    const [statusFilter, setStatusFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
 
     const [libraryItems, setLibraryItems] = useState([]);
@@ -26,7 +26,6 @@ const Library = () => {
             const userRes = await authAPI.getMe();
             const userId = userRes.data.user.id;
 
-            // Kütüphane ve Listeleri paralel çek
             const [libRes, listRes] = await Promise.all([
                 libraryAPI.getUserLibrary(userId),
                 customListAPI.getUserLists(userId)
@@ -38,7 +37,6 @@ const Library = () => {
             setLibraryItems(items);
             setCustomLists(lists);
 
-            // Basit istatistikler
             setStats({
                 movies: items.filter(i => i.type === 'film').length,
                 books: items.filter(i => i.type === 'kitap').length,
@@ -52,25 +50,21 @@ const Library = () => {
         }
     };
 
-    // FİLTRELEME MANTIĞI
     const getFilteredItems = () => {
         let items = libraryItems;
 
-        // 1. Tip Filtresi (Film/Kitap)
         if (activeTab === 'film') {
             items = items.filter(i => i.type === 'film');
         } else if (activeTab === 'kitap') {
             items = items.filter(i => i.type === 'kitap');
         }
 
-        // 2. Durum Filtresi (Bitenler/Planlananlar)
         if (statusFilter === 'finished') {
             items = items.filter(i => ['watched', 'read'].includes(i.status));
         } else if (statusFilter === 'planned') {
             items = items.filter(i => ['to_watch', 'to_read'].includes(i.status));
         }
 
-        // 3. Arama Filtresi
         if (searchQuery) {
             items = items.filter(i => i.title.toLowerCase().includes(searchQuery.toLowerCase()));
         }
@@ -82,7 +76,6 @@ const Library = () => {
     const filteredLists = customLists.filter(l => l.name.toLowerCase().includes(searchQuery.toLowerCase()));
 
     const renderContent = () => {
-        // LİSTELER SEKMESİ
         if (activeTab === 'lists') {
             if (filteredLists.length === 0) return <EmptyState type="list" />;
             return (
@@ -102,7 +95,6 @@ const Library = () => {
             );
         }
 
-        // FİLMLER VE KİTAPLAR
         if (filteredItems.length === 0) return <EmptyState type="content" />;
 
         return (
@@ -140,7 +132,6 @@ const Library = () => {
         );
     };
 
-    // Yardımcı Fonksiyonlar
     const getStatusLabel = (status) => {
         const map = {
             'watched': 'İzlendi', 'to_watch': 'İzlenecek',
@@ -168,7 +159,6 @@ const Library = () => {
         <div className="lib-page">
             <Navbar />
             <div className="lib-container">
-                {/* HEADER & STATS */}
                 <div className="lib-header">
                     <div className="lib-title-section">
                         <h1>Kütüphanem</h1>
@@ -187,7 +177,6 @@ const Library = () => {
                     </div>
                 </div>
 
-                {/* CONTROLS */}
                 <div className="lib-controls">
                     <div className="lib-tabs">
                         <button className={`lib-tab ${activeTab === 'all' ? 'active' : ''}`} onClick={() => setActiveTab('all')}>Tümü</button>
@@ -220,7 +209,6 @@ const Library = () => {
                     </div>
                 </div>
 
-                {/* CONTENT */}
                 <div className="lib-content">
                     {renderContent()}
                 </div>

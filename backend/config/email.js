@@ -1,6 +1,6 @@
 const nodemailer = require('nodemailer');
 
-// Email config kontrolü
+
 const isEmailConfigured = () => {
     return process.env.EMAIL_HOST && 
            process.env.EMAIL_PORT && 
@@ -16,7 +16,7 @@ if (isEmailConfigured()) {
     transporter = nodemailer.createTransport({
         host: process.env.EMAIL_HOST,
         port: parseInt(process.env.EMAIL_PORT) || 587,
-        secure: false, // true for 465, false for other ports
+        secure: false,
         auth: {
             user: process.env.EMAIL_USER,
             pass: process.env.EMAIL_PASSWORD,

@@ -1,9 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
-// Heart ikonu eklendi
 import { Star, BookmarkPlus, BookmarkCheck, Clock, Calendar, User, Book, List, Plus, Trash2, Edit2, X, CornerDownRight, Heart } from 'lucide-react';
 import Navbar from './Navbar';
-// activityInteractionAPI eklendi
 import { contentAPI, libraryAPI, ratingAPI, reviewAPI, customListAPI, authAPI, activityInteractionAPI } from '../services/api';
 import toast from 'react-hot-toast';
 
@@ -18,23 +16,19 @@ const ContentDetail = () => {
     const [loading, setLoading] = useState(true);
     const [currentUser, setCurrentUser] = useState(null);
 
-    // Rating & Library States
     const [userRating, setUserRating] = useState(0);
     const [hoverRating, setHoverRating] = useState(0);
     const [libraryStatus, setLibraryStatus] = useState(null);
 
-    // Review States
     const [reviews, setReviews] = useState([]);
     const [newReview, setNewReview] = useState('');
     const [submittingReview, setSubmittingReview] = useState(false);
 
-    // Yorum Düzenleme & Yanıtlama State'leri
     const [editingReviewId, setEditingReviewId] = useState(null);
     const [editReviewText, setEditReviewText] = useState('');
-    const [replyingTo, setReplyingTo] = useState(null); // Yanıt verilen yorum ID'si
-    const [replyText, setReplyText] = useState(''); // Yanıt metni
+    const [replyingTo, setReplyingTo] = useState(null);
+    const [replyText, setReplyText] = useState('');
 
-    // Custom List States
     const [showListModal, setShowListModal] = useState(false);
     const [userLists, setUserLists] = useState([]);
     const [loadingLists, setLoadingLists] = useState(false);
@@ -104,7 +98,6 @@ const ContentDetail = () => {
         }
     };
 
-    // --- YENİ EKLENEN: YORUM BEĞENME FONKSİYONU ---
     const handleLikeReview = async (reviewId) => {
         try {
             const response = await activityInteractionAPI.toggleLike({
@@ -112,7 +105,6 @@ const ContentDetail = () => {
                 activity_id: reviewId
             });
 
-            // State'i güncelle (Sayfayı yenilemeden UI'ı değiştir)
             setReviews(prevReviews => prevReviews.map(review => {
                 if (review.id === reviewId) {
                     return {
@@ -132,9 +124,7 @@ const ContentDetail = () => {
             toast.error('İşlem başarısız (Giriş yapmanız gerekebilir)');
         }
     };
-    // ------------------------------------------------
 
-    // YENİ YORUM GÖNDERME
     const handleReviewSubmit = async (e) => {
         e.preventDefault();
         if (!newReview.trim()) {
@@ -155,7 +145,6 @@ const ContentDetail = () => {
         }
     };
 
-    // YANIT GÖNDERME (REPLY)
     const handleReplySubmit = async (parentId) => {
         if (!replyText.trim()) {
             toast.error('Yanıt boş olamaz');
@@ -166,7 +155,7 @@ const ContentDetail = () => {
             await reviewAPI.create({
                 content_id: content.id,
                 review_text: replyText.trim(),
-                parent_id: parentId // Yanıt verilen yorumun ID'si
+                parent_id: parentId
             });
             setReplyText('');
             setReplyingTo(null);
@@ -465,7 +454,6 @@ const ContentDetail = () => {
 
                                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
 
-                                            {/* --- YORUM BEĞENİ BUTONU --- */}
                                             <button
                                                 onClick={() => handleLikeReview(review.id)}
                                                 style={{
@@ -488,9 +476,7 @@ const ContentDetail = () => {
                                                     {review.like_count || 0}
                                                 </span>
                                             </button>
-                                            {/* --------------------------- */}
 
-                                            {/* YANITLA BUTONU */}
                                             {currentUser && (
                                                 <button
                                                     onClick={() => {
@@ -537,7 +523,6 @@ const ContentDetail = () => {
                                         <p className="review-text">{review.review_text}</p>
                                     )}
 
-                                    {/* YANIT FORMU (Sadece 'Yanıtla'ya basınca açılır) */}
                                     {replyingTo === review.id && (
                                         <div className="reply-form fade-in" style={{ marginTop: '15px', padding: '15px', background: '#f1f5f9', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                                             <textarea

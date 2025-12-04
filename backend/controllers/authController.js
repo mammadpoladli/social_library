@@ -1,22 +1,22 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const crypto = require('crypto'); // ✅ EKLENDI
+const crypto = require('crypto');
 const pool = require('../config/database');
-const { sendPasswordResetEmail } = require('../config/email'); // ✅ EKLENDI
+const { sendPasswordResetEmail } = require('../config/email');
 
-// JWT token oluştur
+
 const generateToken = (userId) => {
     return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
         expiresIn: process.env.JWT_EXPIRE,
     });
 };
 
-// Kayıt
+
 exports.register = async (req, res) => {
     try {
         const { username, email, password, passwordConfirm } = req.body;
 
-        // Validasyon
+
         if (!username || !email || !password || !passwordConfirm) {
             return res.status(400).json({ error: 'Tüm alanları doldurun' });
         }
@@ -29,7 +29,7 @@ exports.register = async (req, res) => {
             return res.status(400).json({ error: 'Şifre en az 6 karakter olmalı' });
         }
 
-        // Email kontrolü
+
         const emailCheck = await pool.query(
             'SELECT * FROM users WHERE email = $1',
             [email]
@@ -39,7 +39,7 @@ exports.register = async (req, res) => {
             return res.status(400).json({ error: 'Bu e-posta zaten kullanımda' });
         }
 
-        // Kullanıcı adı kontrolü
+
         const usernameCheck = await pool.query(
             'SELECT * FROM users WHERE username = $1',
             [username]
@@ -49,11 +49,11 @@ exports.register = async (req, res) => {
             return res.status(400).json({ error: 'Bu kullanıcı adı zaten kullanımda' });
         }
 
-        // Şifre hashleme
+
         const salt = await bcrypt.genSalt(10);
         const passwordHash = await bcrypt.hash(password, salt);
 
-        // Kullanıcı oluştur
+
         const result = await pool.query(
             'INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3) RETURNING id, username, email, created_at',
             [username, email, passwordHash]
@@ -77,17 +77,17 @@ exports.register = async (req, res) => {
     }
 };
 
-// Giriş
+
 exports.login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // Validasyon
+
         if (!email || !password) {
             return res.status(400).json({ error: 'E-posta ve şifre gerekli' });
         }
 
-        // Kullanıcı kontrolü
+
         const result = await pool.query(
             'SELECT * FROM users WHERE email = $1',
             [email]
@@ -99,7 +99,7 @@ exports.login = async (req, res) => {
 
         const user = result.rows[0];
 
-        // Şifre kontrolü
+
         const isPasswordValid = await bcrypt.compare(password, user.password_hash);
 
         if (!isPasswordValid) {
@@ -123,7 +123,7 @@ exports.login = async (req, res) => {
     }
 };
 
-// Kullanıcı bilgilerini getir (token ile)
+
 exports.getMe = async (req, res) => {
     try {
         const result = await pool.query(
@@ -142,19 +142,19 @@ exports.getMe = async (req, res) => {
     }
 };
 
-// Şifremi unuttum
+
 exports.sifremiunuttum = async (req, res) => {
     try {
         const { email } = req.body;
 
         console.log('Şifre sıfırlama isteği alındı:', email);
 
-        // Validasyon
+
         if (!email) {
             return res.status(400).json({ error: 'E-posta gerekli' });
         }
 
-        // Kullanıcı kontrolü
+
         const result = await pool.query(
             'SELECT * FROM users WHERE email = $1',
             [email]
@@ -166,12 +166,12 @@ exports.sifremiunuttum = async (req, res) => {
 
         const user = result.rows[0];
 
-        // Rastgele token oluştur
+
         const resetToken = crypto.randomBytes(32).toString('hex');
         const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
 
-        // Token'ı veritabanına kaydet (1 saat geçerli)
-        const expiresAt = new Date(Date.now() + 3600000); // 1 saat
+
+        const expiresAt = new Date(Date.now() + 3600000);
 
         await pool.query(
             'INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)',
@@ -180,7 +180,7 @@ exports.sifremiunuttum = async (req, res) => {
 
         console.log('Token veritabanına kaydedildi');
 
-        // E-posta gönder
+
         try {
             await sendPasswordResetEmail(email, resetToken);
             console.log('E-posta başarıyla gönderildi');
@@ -205,7 +205,7 @@ exports.sifremiunuttum = async (req, res) => {
     }
 };
 
-// Token doğrulama
+
 exports.validateResetToken = async (req, res) => {
     try {
         const { token } = req.params;
@@ -228,13 +228,13 @@ exports.validateResetToken = async (req, res) => {
     }
 };
 
-// Şifre sıfırlama
+
 exports.resetPassword = async (req, res) => {
     try {
         const { token } = req.params;
         const { password, passwordConfirm } = req.body;
 
-        // Validasyon
+
         if (!password || !passwordConfirm) {
             return res.status(400).json({ error: 'Tüm alanları doldurun' });
         }
@@ -249,7 +249,7 @@ exports.resetPassword = async (req, res) => {
 
         const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
-        // Token kontrolü
+
         const tokenResult = await pool.query(
             'SELECT * FROM password_reset_tokens WHERE token = $1 AND expires_at > NOW()',
             [hashedToken]
@@ -261,17 +261,17 @@ exports.resetPassword = async (req, res) => {
 
         const userId = tokenResult.rows[0].user_id;
 
-        // Yeni şifreyi hashle
+
         const salt = await bcrypt.genSalt(10);
         const passwordHash = await bcrypt.hash(password, salt);
 
-        // Şifreyi güncelle
+
         await pool.query(
             'UPDATE users SET password_hash = $1 WHERE id = $2',
             [passwordHash, userId]
         );
 
-        // Kullanılan token'ı sil
+
         await pool.query(
             'DELETE FROM password_reset_tokens WHERE user_id = $1',
             [userId]

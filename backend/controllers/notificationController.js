@@ -7,22 +7,16 @@ exports.getNotifications = async (req, res) => {
         const limit = 20;
         const offset = (page - 1) * limit;
 
-        // SQL GÜNCELLEMESİ:
-        // Bildirimin bağlı olduğu içeriğin (Film/Kitap) ID'sini ve Tipini bulmak için
-        // ratings ve reviews tablolarıyla LEFT JOIN yapıyoruz.
-
         const query = `
             SELECT 
                 n.*, 
                 u.username as actor_name, 
                 u.avatar_url as actor_avatar,
-                -- Dinamik olarak content_id bulma
                 CASE 
                     WHEN n.entity_type = 'rating' THEN (SELECT content_id FROM ratings WHERE id = n.entity_id)
                     WHEN n.entity_type = 'review' THEN (SELECT content_id FROM reviews WHERE id = n.entity_id)
                     ELSE NULL
                 END as content_id,
-                -- Dinamik olarak content_type bulma (Film mi Kitap mı?)
                 CASE 
                     WHEN n.entity_type = 'rating' THEN (SELECT type FROM contents WHERE id = (SELECT content_id FROM ratings WHERE id = n.entity_id))
                     WHEN n.entity_type = 'review' THEN (SELECT type FROM contents WHERE id = (SELECT content_id FROM reviews WHERE id = n.entity_id))

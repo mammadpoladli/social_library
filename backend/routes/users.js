@@ -1,10 +1,9 @@
-// backend/routes/users.js
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
-const { protect } = require('../middleware/auth'); // authenticateToken yerine protect
+const { protect } = require('../middleware/auth');
 
-// Kullanıcı arama endpoint'i
+
 router.get('/search', protect, async (req, res) => {
     try {
         const { q } = req.query;
@@ -22,7 +21,7 @@ router.get('/search', protect, async (req, res) => {
              AND id != $2
              ORDER BY username
              LIMIT 20`,
-            [searchQuery, req.userId] // req.user.userId yerine req.userId
+            [searchQuery, req.userId]
         );
 
         res.json({ users: result.rows });
@@ -32,7 +31,6 @@ router.get('/search', protect, async (req, res) => {
     }
 });
 
-// Tüm kullanıcıları listeleme
 router.get('/', protect, async (req, res) => {
     try {
         const { page = 1, limit = 20 } = req.query;
@@ -44,7 +42,7 @@ router.get('/', protect, async (req, res) => {
              WHERE id != $1
              ORDER BY username
              LIMIT $2 OFFSET $3`,
-            [req.userId, limit, offset] // req.user.userId yerine req.userId
+            [req.userId, limit, offset]
         );
 
         res.json({
@@ -58,7 +56,6 @@ router.get('/', protect, async (req, res) => {
     }
 });
 
-// Belirli bir kullanıcının detaylarını getirme
 router.get('/:userId', protect, async (req, res) => {
     try {
         const { userId } = req.params;

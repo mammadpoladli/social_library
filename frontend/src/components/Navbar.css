@@ -22,7 +22,7 @@
     padding: 0.75rem 0;
 }
 
-/* Logo */
+
 .navbar-logo {
     font-size: 1.5rem;
     font-weight: 700;
@@ -39,7 +39,6 @@
     transform: scale(1.02);
 }
 
-/* Desktop Navigation */
 .navbar-desktop {
     display: flex;
     align-items: center;
@@ -82,7 +81,6 @@
     background: rgba(100, 108, 255, 0.15);
 }
 
-/* User Menu */
 .user-menu {
     position: relative;
 }
@@ -136,7 +134,6 @@
     }
 }
 
-/* Dropdown Menu */
 .dropdown-menu {
     position: absolute;
     top: 100%;
@@ -191,7 +188,6 @@
     margin: 0;
 }
 
-/* Mobile Menu */
 .mobile-menu-toggle {
     display: none;
     background: transparent;
@@ -292,7 +288,6 @@
     border-color: #ef4444;
 }
 
-/* Responsive */
 @media (max-width: 768px) {
     .navbar-desktop {
         display: none;
@@ -317,7 +312,6 @@
     }
 }
 
-/* Light Mode */
 @media (prefers-color-scheme: light) {
     .navbar {
         background: var(--bg-light);
