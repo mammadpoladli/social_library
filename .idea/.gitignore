@@ -32,3 +32,5 @@ out/
 # --- 🍎 İşletim Sistemi Dosyaları ---
 .DS_Store
 Thumbs.db
+
+/backend/.env
