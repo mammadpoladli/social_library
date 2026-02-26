@@ -6,7 +6,7 @@ import Navbar from './Navbar';
 import toast from 'react-hot-toast';
 import './Account.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002';
+const API_URL = import.meta.env.VITE_API_URL || 'https://social-library-api.onrender.com';
 
 function Account() {
     const navigate = useNavigate();
