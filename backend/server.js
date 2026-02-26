@@ -20,16 +20,29 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const app = express();
 
 
-app.use(cors({
-    origin: [
-        'https://social-library.vercel.app', 
-        'https://social-library-5xf4p9aia-mammadpoladlis-projects.vercel.app', 
-        'http://localhost:5173', 
-        'http://localhost:3000'  
-    ],
+const allowedOrigins = [
+    'https://social-library.vercel.app', 
+    'https://social-library-5xf4p9aia-mammadpoladlis-projects.vercel.app', 
+    'http://localhost:5173', 
+    'http://localhost:3000'
+];
+
+const corsOptions = {
+    origin: function (origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error('CORS policy tarafından engellendi: ' + origin));
+        }
+    },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'], 
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'], 
     credentials: true
-}));
+};
+
+app.use(cors(corsOptions));
+
+app.options('*', cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
