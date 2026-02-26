@@ -29,14 +29,16 @@ const allowedOrigins = [
 
 const corsOptions = {
     origin: function (origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || 
+            origin.includes('localhost') || 
+            (origin.includes('social-library') && origin.includes('vercel.app'))) {
             callback(null, true);
         } else {
             callback(new Error('CORS policy tarafından engellendi: ' + origin));
         }
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'], 
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'], 
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
     credentials: true
 };
 
