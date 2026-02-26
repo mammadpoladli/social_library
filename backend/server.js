@@ -22,6 +22,7 @@ const app = express();
 
 app.use(cors({
     origin: [
+        'https://social-library.vercel.app', 
         'https://social-library-5xf4p9aia-mammadpoladlis-projects.vercel.app', 
         'http://localhost:5173', 
         'http://localhost:3000'  
